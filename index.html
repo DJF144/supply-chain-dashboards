@@ -657,7 +657,7 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
     <div>
       <section class="panel" aria-labelledby="supDH">
         <h2 id="supDH">Supplier detail</h2>
-        <div class="bar"><span class="lbl">Supplier</span><select class="sel" id="supSel" aria-label="Supplier"></select></div>
+        <div class="bar" style="flex-wrap:wrap;gap:10px 14px"><span class="lbl">Supplier</span><select class="sel" id="supSel" aria-label="Supplier"></select><span class="lbl" style="margin-left:10px">Period</span><span class="lbl" style="letter-spacing:0;text-transform:none">From</span><select class="sel" id="supDF" aria-label="Charts from month"></select><span class="lbl" style="letter-spacing:0;text-transform:none">To</span><select class="sel" id="supDT" aria-label="Charts to month"></select></div>
         <div class="stats" id="supStats"></div>
         <div class="sdg"><div class="sdc"><h3>On-time delivery</h3><div class="chart" id="supTrend"></div><div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>3-month rolling</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div></div><div class="sdc"><h3>Cost · PPV</h3><div class="chart" id="supPpv"></div><div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>PPV % by month</span><span><i class="sw dash" style="border-color:var(--muted)"></i>Standard price</span></div></div><div class="sdc"><h3>Quality (PPM)</h3><div class="chart" id="supPpm"></div><div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>PPM by month</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div></div><div class="sdc"><h3>Lead time</h3><div class="chart" id="supLt"></div><div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>Actual lead time by month</span></div></div></div>
       </section>
@@ -1712,8 +1712,9 @@ function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();con
   if(PAGE==='pur')lineChart($('otdChart'),{labels,series:[{values:OTDV_,color:'var(--blue)',area:true,end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.max(0,Math.floor((Math.min(.75,...OTDV_.filter(v=>v!=null))-.05)*10)/10),yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time <b>${pct(OTDV_[i])}</b> · target ${pct(PSET.otdT,0)}`});
   if(PAGE==='sup'){const ss=C.sup.slice().sort((a,b)=>b.spend-a.spend);
     const S=C.sup.find(s=>s.id===PUI.sup),roll=S.monthly.map((_,i)=>{const l=S.rec.filter(x=>x.i<=i&&x.i>i-3);return i<2||!l.length?null:l.filter(x=>x.delay<=0).length/l.length;}),mn=Math.min(.7,...roll.filter(v=>v!=null))-.05;
-    lineChart($('supTrend'),{labels,series:[{values:roll,color:'var(--blue)',end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.floor(mn*20)/20,yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time, last 3 months <b>${pct(roll[i])}</b>`});
-    {const mo_=labels.map((_,i)=>S.rec.filter(x=>x.i===i)),sum_=(l,f)=>l.reduce((a,x)=>a+f(x),0);
+    const n_=labels.length;PUI.df??=0;PUI.dt??=n_-1;const D0_=Math.max(0,Math.min(PUI.df,n_-1)),D1_=Math.max(D0_,Math.min(PUI.dt,n_-1));{const o_=labels.map((l,i)=>`<option value="${i}">${l}</option>`).join(''),a_=$('supDF'),b_=$('supDT');if(a_.options.length!==n_){a_.innerHTML=o_;b_.innerHTML=o_;}a_.value=D0_;b_.value=D1_;}
+    const L_=labels.slice(D0_,D1_+1),R_=roll.slice(D0_,D1_+1);{const labels=L_,roll=R_;lineChart($('supTrend'),{labels,series:[{values:roll,color:'var(--blue)',end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.floor(mn*20)/20,yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time, last 3 months <b>${pct(roll[i])}</b>`});
+    {const mo_=labels.map((_,i)=>S.rec.filter(x=>x.i===D0_+i)),sum_=(l,f)=>l.reduce((a,x)=>a+f(x),0);
      const ppv_=mo_.map(l=>{const sd=sum_(l,x=>x.qty*x.std);return l.length&&sd?sum_(l,x=>x.qty*(x.price-x.std))/sd:null;});
      const ppm_=mo_.map(l=>{const q=sum_(l,x=>x.qty);return l.length&&q?sum_(l,x=>x.rej)/q*1e6:null;});
      const lt_=mo_.map(l=>l.length?sum_(l,x=>x.recd-x.pod)/l.length/7:null);
@@ -1723,7 +1724,7 @@ function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();con
      const qm=niceMax(Math.max(PSET.ppmT,...nn(ppm_))*1.1);
      lineChart($('supPpm'),{labels,series:[{values:labels.map(()=>PSET.ppmT),color:'var(--red)',dash:true},{values:ppm_,color:'var(--blue)',end:true}],yMin:0,yMax:qm,fmt:v=>nf.format(Math.round(v)),tipFmt:i=>`${labels[i]}<br>Quality <b>${ppm_[i]==null?'no deliveries':nf.format(Math.round(ppm_[i]))+' PPM'}</b> · target ${nf.format(PSET.ppmT)}`});
      const lm=niceMax(Math.max(1,...nn(lt_))*1.15);
-     lineChart($('supLt'),{labels,series:[{values:lt_,color:'var(--blue)',end:true}],yMin:0,yMax:lm,fmt:v=>v.toFixed(0)+' wks',tipFmt:i=>`${labels[i]}<br>Lead time <b>${lt_[i]==null?'no deliveries':lt_[i].toFixed(1)+' wks'}</b>`});}}
+     lineChart($('supLt'),{labels,series:[{values:lt_,color:'var(--blue)',end:true}],yMin:0,yMax:lm,fmt:v=>v.toFixed(0)+' wks',tipFmt:i=>`${labels[i]}<br>Lead time <b>${lt_[i]==null?'no deliveries':lt_[i].toFixed(1)+' wks'}</b>`});}}}
 }
 $('mrpBody').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.wu)return;d.open?PUI.wu.add(d.dataset.wu):PUI.wu.delete(d.dataset.wu);},true);
 $('comChips').addEventListener('click',e=>{const b=e.target.closest('[data-com]');if(!b)return;const c=b.dataset.com;
@@ -1974,6 +1975,7 @@ function supPerUI(){if(PUI.pf!=null&&PUI.pt!=null&&PUI.pf>PUI.pt)[PUI.pf,PUI.pt]
   const a=$('supPF'),b=$('supPT');if(a.options.length!==n){a.innerHTML=o;b.innerHTML=o;}a.value=PUI.pf;b.value=PUI.pt;
 }
 ['supPF','supPT'].forEach(id=>$(id).addEventListener('change',()=>{PUI.pf=+$('supPF').value;PUI.pt=+$('supPT').value;renderSup();drawPurch();}));
+['supDF','supDT'].forEach(id=>$(id).addEventListener('change',()=>{PUI.df=+$('supDF').value;PUI.dt=+$('supDT').value;if(PUI.df>PUI.dt)[PUI.df,PUI.dt]=[PUI.dt,PUI.df];drawPurch();}));
 
 function dataHead(){const pr=CURMOD==='pr';$('impH').textContent=pr?'Data · Procurement':'Data · Demand Planning';
   $('impNote').textContent=pr?'Procurement reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Demand Planning is not affected.':'Demand Planning reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Procurement is not affected.';
