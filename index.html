@@ -650,7 +650,7 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
   <div id="pg-sup" class="page" role="tabpanel" aria-labelledby="tab-sup" hidden>
     <section class="panel" aria-labelledby="scH">
       <h2 id="scH">Top supplier scorecard</h2>
-      <p class="note">Top suppliers by direct material spend · receipts in the selected period · score = 50% on-time delivery + 30% quality + 20% price</p>
+      <p class="note">Top suppliers by direct material spend · receipts in the selected period · score = <span class="scW">50% on-time delivery + 30% quality + 20% price</span></p>
       <div class="stats" id="supSum"></div>
       <p class="note" id="supPerNote" style="margin:0 0 8px"></p>
       <div class="bar perbar" style="margin:4px 0 10px;flex-wrap:wrap;gap:10px 14px"><span class="lbl">Period</span><span class="lbl" style="letter-spacing:0;text-transform:none">From</span><select class="sel" id="supPF" aria-label="From month"></select><span class="lbl" style="letter-spacing:0;text-transform:none">To</span><select class="sel" id="supPT" aria-label="To month"></select><span style="flex:1"></span><span class="lbl">Sort by</span><select class="sel" id="supSortF" aria-label="Sort suppliers"></select></div>
@@ -1517,7 +1517,8 @@ const PSAMPLE={"suppliers":[{"id":"S01","name":"Pacific Molding Inc.","loc":"Ana
 let SUPP=[],SUPM=new Map(),PARTS=[],KXC={},AGR=[],PSRC=null;
 const PUI={mrpF:'All',poF:'All',poSup:'All',sup:'S03',wu:new Set(),coms:new Set()};
 try{const v=JSON.parse(localStorage.getItem('scd-coms')||'[]');if(Array.isArray(v))v.forEach(c=>PUI.coms.add(c));}catch(e){}
-const PSET={otdT:.95,ppmT:500};
+const PSET={otdT:.95,ppmT:500,wD:50,wQ:30,wP:20};
+function scoreTxt(){const t=`${PSET.wD}% on-time delivery + ${PSET.wQ}% quality + ${PSET.wP}% price`;document.querySelectorAll('.scW').forEach(e=>e.textContent=t);}
 let PD=null;
 const usd=v=>isFinite(v)?(v<0?'−':'')+'$'+nf.format(Math.round(Math.abs(v))):'—';
 const usd2=v=>'$'+v.toFixed(2);
@@ -1584,7 +1585,7 @@ function purchCalc(){
   const sup=SUPP.filter(S=>keep(S.id)).map(S=>{const rr=rec.filter(x=>x.sup===S.id),r3=rr.filter(x=>x.i>=9),ot=l=>l.length?l.filter(x=>x.delay<=0).length/l.length:NaN;
     const spend=rr.reduce((a,x)=>a+x.qty*x.price,0),stdv=rr.reduce((a,x)=>a+x.qty*x.std,0),qty=rr.reduce((a,x)=>a+x.qty,0),rej=rr.reduce((a,x)=>a+x.rej,0);
     const otd=ot(rr),ppm=qty?rej/qty*1e6:NaN,ppv=spend-stdv,ppvp=stdv?ppv/stdv:NaN,lt=rr.length?rr.reduce((a,x)=>a+(x.recd-x.pod),0)/rr.length/7:NaN;
-    const score=Math.round(100*(.5*(isFinite(otd)?otd:0)+.3*Math.max(0,1-ppm/2500)+.2*Math.max(0,1-Math.max(0,ppvp)/.08)));
+    const score=Math.round(PSET.wD*(isFinite(otd)?otd:0)+PSET.wQ*Math.max(0,1-(isFinite(ppm)?ppm:0)/2500)+PSET.wP*Math.max(0,1-Math.max(0,isFinite(ppvp)?ppvp:0)/.08));
     const oo=pos.filter(p=>p.sup===S.id);
     return {...S,n:rr.length,spend,ppv,ppvp,otd,otd3:ot(r3),ppm,lt,score,rating:score>=90?'A':score>=80?'B':'C',open:oo.length,lateN:oo.filter(p=>p.late>0).length,
       monthly:ms.map((_,i)=>ot(rr.filter(x=>x.i===i))),rec:rr};}).filter(s=>s.n>0);
@@ -1877,6 +1878,14 @@ $('supBody').addEventListener('click',e=>{const r=e.target.closest('[data-sup]')
 // procurement settings page
 (function(){const pg=$('pg-pset');
   pg.innerHTML=`<section class="panel" aria-labelledby="set4H"><h2 id="set4H">Procurement targets</h2><div class="controls"><div class="ctl"><label for="otdT">Supplier on-time delivery target (%)</label><input type="number" id="otdT" min="50" max="100" step="1" value="95"><span class="help">Receipt on or before the confirmed date</span></div><div class="ctl"><label for="ppmT">Quality target (PPM)</label><input type="number" id="ppmT" min="1" max="10000" step="10" value="500"><span class="help">Rejected parts per million received</span></div></div></section>
+  <section class="panel" aria-labelledby="setWH"><h2 id="setWH">Supplier score weights</h2>
+  <p class="note">How much each part counts in the supplier score (0–100) and the A / B / C rating. The three weights must add up to 100%.</p>
+  <div class="filters" id="wPre" role="group" aria-label="Weight presets" style="margin:6px 0 14px"></div>
+  <div class="controls"><div class="ctl"><label for="wD">On-time delivery (%)</label><input type="number" id="wD" min="0" max="100" step="5" value="50"><span class="help">100% on time = full points</span></div>
+  <div class="ctl"><label for="wQ">Quality (%)</label><input type="number" id="wQ" min="0" max="100" step="5" value="30"><span class="help">0 PPM = full points · 2,500 PPM or more = 0</span></div>
+  <div class="ctl"><label for="wP">Price (%)</label><input type="number" id="wP" min="0" max="100" step="5" value="20"><span class="help">At or below standard price = full points · 8% or more above = 0</span></div></div>
+  <p class="note" id="wSum" style="margin-top:10px"></p>
+  <p class="note">Rating: A · Preferred ≥ 90 · B · Approved ≥ 80 · C · Improve below 80. Service (communication, flexibility) is not in the data, so it is not part of the score.</p></section>
   <section class="panel" aria-labelledby="set5H"><h2 id="set5H">How the numbers are calculated</h2><ul class="issues">
   <li><b>On-time delivery</b> = receipts on or before the confirmed date ÷ all receipts.</li>
   <li><b>Quality (PPM)</b> = rejected parts ÷ parts received × 1,000,000.</li>
@@ -1884,9 +1893,20 @@ $('supBody').addEventListener('click',e=>{const r=e.target.closest('[data-sup]')
   <li><b>Part requirements</b> = consensus demand plan × bill of materials (quantity per finished product).</li>
   <li><b>Safety stock</b> = z × standard deviation of monthly usage × √(lead time in months), with the service level from Demand Planning settings.</li>
   <li><b>Order by</b> = date stock would fall below safety stock − lead time.</li>
-  <li><b>Supplier score</b> = 50% on-time delivery + 30% quality + 20% price. A ≥ 90 · B ≥ 80 · C below 80.</li></ul></section>`;
+  <li><b>Supplier score</b> = <span class="scW">50% on-time delivery + 30% quality + 20% price</span>. A ≥ 90 · B ≥ 80 · C below 80.</li></ul></section>`;
   $('otdT').addEventListener('change',e=>{const v=+e.target.value;if(v>0&&v<=100){PSET.otdT=v/100;renderPurch();draw();}});
   $('ppmT').addEventListener('change',e=>{const v=+e.target.value;if(v>0){PSET.ppmT=v;renderPurch();draw();}});})();
+(function(){const PRE=[['Delivery first',50,30,20],['Quality first',30,50,20],['Cost first',30,30,40],['Equal',34,33,33]];
+  const ids=['wD','wQ','wP'],sync=()=>{ids.forEach(k=>$(k).value=PSET[k]);chk();},
+  chk=()=>{const v=ids.map(k=>+$(k).value||0),s=v.reduce((a,b)=>a+b,0),ok=s===100&&v.every(x=>x>=0);
+    $('wSum').innerHTML=ok?`Total <b>100%</b> ✓`:`Total <b style="color:var(--bad)">${s}%</b>: must be 100% to apply`;
+    return ok?v:null;},
+  pre=()=>{const cur=PRE.find(p=>p[1]===PSET.wD&&p[2]===PSET.wQ&&p[3]===PSET.wP);chips($('wPre'),PRE.map(p=>p[0]),cur?cur[0]:'','wp',n=>{const p=PRE.find(x=>x[0]===n);return `${n} · ${p[1]}/${p[2]}/${p[3]}`;});},
+  apply=()=>{const v=chk();if(!v)return;[PSET.wD,PSET.wQ,PSET.wP]=v;chk();pre();scoreTxt();renderPurch();draw();};
+  ids.forEach(k=>$(k).addEventListener('input',()=>{chk();}));ids.forEach(k=>$(k).addEventListener('change',apply));
+  $('wPre').addEventListener('mousedown',e=>e.preventDefault());$('wPre').addEventListener('click',e=>{const b=e.target.closest('[data-wp]');if(!b)return;const p=PRE.find(x=>x[0]===b.dataset.wp);[$('wD').value,$('wQ').value,$('wP').value]=[p[1],p[2],p[3]];apply();});
+  sync();pre();scoreTxt();})();
+
 // sections: Home, Demand Planning, Procurement, Case Study (dropdown in the header)
 const PR_PAGES=['pur','mrp','po','agr','sup','str','pset'],LASTP={dp:'dash',pr:'pur'},MODN={home:'Home',dp:'Demand Planning',pr:'Procurement',cs:'Case Study'};let CURMOD='home';
 const modOf=t=>t==='home'?'home':t==='case'?'cs':t==='data'?(CURMOD==='pr'?'pr':'dp'):PR_PAGES.includes(t)?'pr':'dp';
@@ -1935,7 +1955,7 @@ function supPer(C0){const n=C0.ms.length;let f=PUI.pf??Math.max(0,n-3),t=PUI.pt?
   const sup=C0.sup.map(S=>{const rr=S.rec.filter(x=>x.i>=f&&x.i<=t);
     const spend=rr.reduce((a,x)=>a+x.qty*x.price,0),stdv=rr.reduce((a,x)=>a+x.qty*x.std,0),qty=rr.reduce((a,x)=>a+x.qty,0),rej=rr.reduce((a,x)=>a+x.rej,0);
     const otd=ot(rr),ppm=qty?rej/qty*1e6:NaN,ppv=spend-stdv,ppvp=stdv?ppv/stdv:NaN,lt=rr.length?rr.reduce((a,x)=>a+(x.recd-x.pod),0)/rr.length/7:NaN;
-    const score=Math.round(100*(.5*(isFinite(otd)?otd:0)+.3*Math.max(0,1-(isFinite(ppm)?ppm:0)/2500)+.2*Math.max(0,1-Math.max(0,isFinite(ppvp)?ppvp:0)/.08)));
+    const score=Math.round(PSET.wD*(isFinite(otd)?otd:0)+PSET.wQ*Math.max(0,1-(isFinite(ppm)?ppm:0)/2500)+PSET.wP*Math.max(0,1-Math.max(0,isFinite(ppvp)?ppvp:0)/.08));
     let tr=NaN;if(hasPrev){const po=ot(S.rec.filter(x=>x.i>=pf&&x.i<f));tr=otd-po;}else if(len>3){tr=ot(rr.filter(x=>x.i>t-3))-otd;}
     return {...S,n:rr.length,spend,ppv,ppvp,otd,ppm,lt,score,tr,rating:score>=90?'A':score>=80?'B':'C',rec:rr};}).filter(s=>s.n>0);
   const tot=sup.reduce((a,s)=>a+s.spend,0)||1;
