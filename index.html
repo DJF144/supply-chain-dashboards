@@ -655,13 +655,7 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
       <div class="filters" id="supSortF" role="group" aria-label="Sort suppliers" style="margin:4px 0 10px"></div>
       <div class="tbl"><table><thead><tr><th class="l">Supplier</th><th class="l">Commodity group</th><th>Spend</th><th>On-time delivery</th><th>Last 3 months</th><th>Quality (PPM)</th><th>Lead time (wks)</th><th>PPV</th><th>Open / late POs</th><th class="c">Source</th><th>Score</th><th class="c">Rating</th></tr></thead><tbody id="supBody"></tbody></table></div>
     </section>
-    <div class="grid2b">
-      <section class="panel" aria-labelledby="supCH">
-        <h2 id="supCH">On-time delivery by supplier</h2>
-        <p class="note">Last 12 months · scale starts at 50%</p>
-        <div id="supChart" class="pbars"></div>
-        <div class="legend"><span><i style="width:12px;height:10px;background:var(--blue);display:inline-block;border-radius:2px"></i>On target</span><span><i style="width:12px;height:10px;background:#E8A33D;display:inline-block;border-radius:2px"></i>Slightly below</span><span><i style="width:12px;height:10px;background:var(--bad);display:inline-block;border-radius:2px"></i>Below target</span><span><i style="width:2px;height:14px;background:var(--ink);display:inline-block"></i>Target</span></div>
-      </section>
+    <div>
       <section class="panel" aria-labelledby="supDH">
         <h2 id="supDH">Supplier detail</h2>
         <div class="bar"><span class="lbl">Supplier</span><select class="sel" id="supSel" aria-label="Supplier"></select></div>
@@ -1707,7 +1701,7 @@ function renderSup(){supSortChips();const C=PC,rated=k=>C.sup.filter(s=>s.rating
   {const last=S.rec.slice().sort((a,b)=>b.recd-a.recd).slice(0,10),fd=d=>new Date(d*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
    $('rcNote').textContent=last.length?`Last ${last.length} deliveries · ${fd(last[last.length-1].recd)} – ${fd(last[0].recd)} · the KPIs above use all receipts from the last 12 months`:'No deliveries in the last 12 months';}
   const w=v=>Math.max(0,Math.min(1,(v-.5)/.5))*100;
-  $('supChart').innerHTML=C.sup.slice().sort((a,b)=>b.spend-a.spend).map(s=>`<div class="r"><span>${esc(s.name)}</span><span class="t"><i class="${s.otd>=PSET.otdT?'':s.otd>=PSET.otdT-.07?'mid':'lo'}" style="width:${w(s.otd).toFixed(1)}%"></i><b style="left:${w(PSET.otdT).toFixed(1)}%"></b></span><span class="v">${pct(s.otd)}</span></div>`).join('');
+  ($('supChart')||{}).innerHTML=C.sup.slice().sort((a,b)=>b.spend-a.spend).map(s=>`<div class="r"><span>${esc(s.name)}</span><span class="t"><i class="${s.otd>=PSET.otdT?'':s.otd>=PSET.otdT-.07?'mid':'lo'}" style="width:${w(s.otd).toFixed(1)}%"></i><b style="left:${w(PSET.otdT).toFixed(1)}%"></b></span><span class="v">${pct(s.otd)}</span></div>`).join('');
 }
 function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();const C=PC,labels=C.ms.map(mLabel),lo=Math.min(.75,...C.otdM.filter(v=>v!=null))-.05;
   if(PAGE==='pur'){const t_=PSET.otdT,top_=C.sup.slice().sort((a,b)=>b.spend-a.spend).slice(0,10),mx_=top_.length?top_[0].spend:1;
