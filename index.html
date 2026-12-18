@@ -328,9 +328,10 @@ g.kb{cursor:grab;outline:none}g.kb:active{cursor:grabbing}g.kb:focus-visible .kc
 #pg-agr td.num{white-space:nowrap}
 
 /* simple home page */
-.hs{max-width:760px;margin:0 auto}
-.hs-hero{text-align:center;padding:56px 12px 34px}
-.hs-hero h2{font:800 clamp(28px,4.4vw,42px)/1.1 var(--f-display);letter-spacing:-.02em;margin:0 0 12px;color:var(--ink)}
+.hs{max-width:none;margin:0}
+.hs .hs-cards{max-width:760px}
+.hs-hero{text-align:left;padding:48px 0 26px}
+.hs-hero h2{font:800 clamp(28px,4.4vw,42px)/1.1 var(--f-display);letter-spacing:-.02em;margin:0;color:var(--ink)}
 .hs-hero p{margin:0;font-size:17px;color:var(--muted)}
 .hs-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:40px}
 .hs-card{position:relative;display:grid;justify-items:start;gap:6px;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:26px 26px 24px;cursor:pointer;font:inherit;box-shadow:0 1px 2px rgba(0,30,60,.04);transition:transform .18s,box-shadow .18s,border-color .18s}
@@ -684,7 +685,6 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
   <div id="pg-home" class="page hs" role="tabpanel" aria-labelledby="tab-home" hidden>
     <section class="hs-hero">
       <h2>Supply Chain Dashboards</h2>
-      <p>Plan demand. Buy the parts behind it.</p>
     </section>
     <div class="hs-cards">
       <button type="button" class="hcard hs-card" data-go="dash">
