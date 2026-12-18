@@ -498,6 +498,9 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
 .actt:hover .go{color:var(--blue);transform:translateX(3px)}
 #purKpis .kpi .d{display:grid;gap:4px}
 #purKpis .ktr{color:var(--muted)}
+.pbarc{width:24%;min-width:120px}
+.pbt{display:block;height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.pbt i{display:block;height:100%;background:var(--blue);border-radius:5px}
 
 </style></head><body>
 <header class="band">
@@ -580,16 +583,16 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
         <div class="chart" id="otdChart"></div>
         <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>On-time delivery</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
       </section>
-      <section class="panel" aria-labelledby="spH">
-        <h2 id="spH">Spend by commodity group</h2>
-        <p class="note">Last 12 months · direct material</p>
-        <div id="spendBars" class="pbars"></div>
+      <section class="panel" aria-labelledby="smH">
+        <h2 id="smH">Spend by month</h2>
+        <p class="note">Last 12 months · value of goods received</p>
+        <div class="chart" id="spendChart"></div>
       </section>
     </div>
     <section class="panel" aria-labelledby="ppvH">
-      <h2 id="ppvH">Purchase price variance</h2>
-      <p class="note">Price paid vs. standard price · last 12 months · positive = paid more</p>
-      <div class="tbl compact"><table><thead><tr><th style="text-align:left">Commodity group</th><th>Spend</th><th>PPV</th><th>PPV %</th><th style="text-align:left">Driver</th></tr></thead><tbody id="ppvBody"></tbody></table></div>
+      <h2 id="ppvH">Spend and price variance by commodity group</h2>
+      <p class="note">Last 12 months · direct material · PPV = price paid vs. standard price, positive = paid more</p>
+      <div class="tbl compact"><table><thead><tr><th style="text-align:left">Commodity group</th><th style="text-align:left">Share of spend</th><th>Spend</th><th>Share</th><th>PPV</th><th>PPV %</th><th style="text-align:left">Driver</th></tr></thead><tbody id="ppvBody"></tbody></table></div>
     </section>
   </div>
 
@@ -1592,7 +1595,7 @@ function renderComBar(){const all=[...new Set(SUPP.map(s=>s.com))];[...PUI.coms]
   $('comNote').textContent=PUI.coms.size?`Showing ${PUI.coms.size} of ${all.length} commodity groups`:`Showing all ${all.length} commodity groups`;}
 function renderPurch(){
   if(pStale())PD=purchBase();renderComBar();PC=purchCalc();const C=PC;renderDataSummary();
-  if(!PD.hasBom){['purKpis','purActs','spendBars','ppvBody','mrpBody','reqBody','poBody','supBody','rcBody'].forEach(id=>$(id).innerHTML='');
+  if(!PD.hasBom){['purKpis','purActs','spendChart','ppvBody','mrpBody','reqBody','poBody','supBody','rcBody'].forEach(id=>$(id).innerHTML='');
     $('purKpis').innerHTML='<p class="empty">The purchasing pages use the bill of materials for the sample products. Load the sample data to see them.</p>';return;}
   // overview
   const late=C.pos.filter(p=>p.late>0),openV=C.pos.reduce((a,p)=>a+p.value,0),now=C.mrp.filter(m=>m.status==='now'||m.status==='late');
@@ -1637,9 +1640,9 @@ function renderPurch(){
   const cnt=f=>C.mrp.filter(f).length,red=v=>v>0?' style="color:var(--bad)"':'';
 
   const mx=Math.max(...C.coms.map(c=>c.spend));
-  $('spendBars').innerHTML=C.coms.map(c=>`<div class="r"><span>${esc(c.com)}</span><span class="t"><i style="width:${(c.spend/mx*100).toFixed(1)}%"></i></span><span class="v">${kusd(c.spend)}<small>${pct(c.spend/C.tot.spend,0)}</small></span></div>`).join('');
-  $('ppvBody').innerHTML=C.coms.map(c=>`<tr><td class="l">${esc(c.com)}</td>${td(kusd(c.spend))}${td((c.ppv>0?'+':'')+kusd(c.ppv))}<td class="num">${Math.abs(c.ppvp)>.03?pill(c.ppvp>0?'bad':'ok',spct(c.ppvp)):spct(c.ppvp)}</td><td class="l" style="white-space:normal;color:var(--muted)">${esc(c.note)}</td></tr>`).join('')+
-    `<tr class="tot"><td class="l">Total</td>${td(kusd(C.tot.spend))}${td((C.tot.ppv>0?'+':'')+kusd(C.tot.ppv))}${td(spct(C.tot.ppvp))}<td></td></tr>`;
+
+  $('ppvBody').innerHTML=C.coms.map(c=>`<tr><td class="l">${esc(c.com)}</td><td class="l pbarc"><span class="pbt"><i style="width:${(c.spend/mx*100).toFixed(1)}%"></i></span></td>${td(kusd(c.spend))}${td(pct(c.spend/C.tot.spend,0))}${td((c.ppv>0?'+':'')+kusd(c.ppv))}<td class="num">${Math.abs(c.ppvp)>.03?pill(c.ppvp>0?'bad':'ok',spct(c.ppvp)):spct(c.ppvp)}</td><td class="l" style="white-space:normal;color:var(--muted)">${esc(c.note)}</td></tr>`).join('')+
+    `<tr class="tot"><td class="l">Total</td><td></td>${td(kusd(C.tot.spend))}${td('100%')}${td((C.tot.ppv>0?'+':'')+kusd(C.tot.ppv))}${td(spct(C.tot.ppvp))}<td></td></tr>`;
   renderMrp();renderPo();renderAgr();renderSup();renderStrategy();
 }
 function agreements(){const today=PC.today,keep=id=>!PUI.coms.size||PUI.coms.has(SUPM.get(id).com);
@@ -1694,6 +1697,7 @@ function renderSup(){supSortChips();const C=PC,rated=k=>C.sup.filter(s=>s.rating
   $('supChart').innerHTML=C.sup.slice().sort((a,b)=>b.spend-a.spend).map(s=>`<div class="r"><span>${esc(s.name)}</span><span class="t"><i class="${s.otd>=PSET.otdT?'':s.otd>=PSET.otdT-.07?'mid':'lo'}" style="width:${w(s.otd).toFixed(1)}%"></i><b style="left:${w(PSET.otdT).toFixed(1)}%"></b></span><span class="v">${pct(s.otd)}</span></div>`).join('');
 }
 function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();const C=PC,labels=C.ms.map(mLabel),lo=Math.min(.75,...C.otdM.filter(v=>v!=null))-.05;
+  if(PAGE==='pur'){const sm_=labels.map(()=>0);C.sup.flatMap(s=>s.rec).forEach(x=>{if(x.i>=0&&x.i<sm_.length)sm_[x.i]+=x.qty*x.price;});colChart($('spendChart'),{labels,series:[{values:sm_,color:'var(--navy)'}],fmt:v=>kusd(v),tipFmt:i=>`${labels[i]}<br>Spend <b>${kusd(sm_[i])}</b>`});}
   if(PAGE==='pur')lineChart($('otdChart'),{labels,series:[{values:C.otdM,color:'var(--blue)',area:true,end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.floor(lo*20)/20,yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time <b>${pct(C.otdM[i])}</b> · target ${pct(PSET.otdT,0)}`});
   if(PAGE==='sup'){const ss=C.sup.slice().sort((a,b)=>b.spend-a.spend);
     const S=C.sup.find(s=>s.id===PUI.sup),roll=S.monthly.map((_,i)=>{const l=S.rec.filter(x=>x.i<=i&&x.i>i-3);return i<2||!l.length?null:l.filter(x=>x.delay<=0).length/l.length;}),mn=Math.min(.7,...roll.filter(v=>v!=null))-.05;
