@@ -518,6 +518,12 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
 .sdc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
 .sdc h3{margin:0 0 6px;font-size:14px}
 @media (max-width:800px){.sdg{grid-template-columns:1fr}}
+.sechd{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin:22px 2px 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sechd:first-child{margin-top:6px}
+.sechd h2{margin:0;font-size:18px;font-weight:700;color:var(--ink)}
+.sechd .sub{font-size:13px;color:var(--muted)}
+.sechd .sp{flex:1}
+.sechd .bar{align-self:center}
 
 </style></head><body>
 <header class="band">
@@ -589,10 +595,11 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
   </section>
   <!-- P1 Procurement overview -->
   <div id="pg-pur" class="page" role="tabpanel" aria-labelledby="tab-pur" hidden>
-    <p class="rowlab">Performance · last 12 months</p>
-    <section class="kpis k5" aria-label="Performance" id="purKpis"></section>
-    <p class="rowlab">To do · click a tile to open the list</p>
+    <div class="sechd"><h2>To do</h2><span class="sub">Click a tile to open the list</span></div>
     <section class="kpis k5" aria-label="Actions" id="purActs"></section>
+    <div class="sechd"><h2>Performance</h2><span class="sub">Supplier results for the selected period</span><span class="sp"></span><div class="bar" style="margin:0;gap:10px"><span class="lbl">Period</span><span class="lbl" style="letter-spacing:0;text-transform:none">From</span><select class="sel" id="ovF" aria-label="Performance from month"></select><span class="lbl" style="letter-spacing:0;text-transform:none">To</span><select class="sel" id="ovT" aria-label="Performance to month"></select></div></div>
+    <section class="kpis k5" aria-label="Performance" id="purKpis"></section>
+    <div class="grid2b">
     <section class="panel" aria-labelledby="otdH">
       <h2 id="otdH">Supplier on-time delivery</h2>
       <p class="note">Share of receipts delivered on or before the confirmed date, by month</p>
@@ -600,6 +607,13 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
       <div class="chart" id="otdChart"></div>
       <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>On-time delivery</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
     </section>
+    <section class="panel" aria-labelledby="ppmH">
+      <h2 id="ppmH">Supplier quality</h2>
+      <p class="note">Rejected parts per million received (PPM), all suppliers, by month</p>
+      <div class="chart" id="ppmChart"></div>
+      <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>Quality (PPM)</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
+    </section>
+    </div>
     <section class="panel" aria-labelledby="ppvH">
       <h2 id="ppvH">Spend and price variance by commodity group</h2>
       <p class="note">Last 12 months · direct material · PPV = price paid vs. standard price, positive = paid more</p>
@@ -1606,25 +1620,33 @@ function renderPurch(){
   // overview
   const late=C.pos.filter(p=>p.late>0),openV=C.pos.reduce((a,p)=>a+p.value,0),now=C.mrp.filter(m=>m.status==='now'||m.status==='late');
   const tr=(a,b)=>isFinite(a)&&isFinite(b)?`<span class="trend ${a>=b?'up':'dn'}">${a>=b?'▲':'▼'} ${pct(a,0)} last 3 mo</span>`:'';
-  {const R_=C.sup.flatMap(s=>s.rec),P3=R_.filter(x=>x.i>=9),sm=(a,f)=>a.reduce((t,x)=>t+f(x),0);
-   const sp=sm(R_,x=>x.qty*x.price)/12,sp3=sm(P3,x=>x.qty*x.price)/3,
+  {const n_=C.ms.length;PUI.of??=0;PUI.ot??=n_-1;if(PUI.of>PUI.ot)[PUI.of,PUI.ot]=[PUI.ot,PUI.of];const f_=Math.max(0,Math.min(PUI.of,n_-1)),t_=Math.max(f_,Math.min(PUI.ot,n_-1)),len_=t_-f_+1;
+   {const o_=C.ms.map((m,i)=>`<option value="${i}">${mLabel(m)}</option>`).join(''),a_=$('ovF'),b_=$('ovT');if(a_.options.length!==n_){a_.innerHTML=o_;b_.innerHTML=o_;}a_.value=f_;b_.value=t_;}
+   const All_=C.sup.flatMap(s=>s.rec),R_=All_.filter(x=>x.i>=f_&&x.i<=t_),hasPrev=f_-len_>=0,
+     P3=hasPrev?All_.filter(x=>x.i>=f_-len_&&x.i<f_):len_>3?R_.filter(x=>x.i>t_-3):[],n3=hasPrev?len_:3,sm=(a,f)=>a.reduce((t,x)=>t+f(x),0),
+     trLab=hasPrev?`vs. ${len_===1?mLabel(C.ms[f_-1]):mLabel(C.ms[f_-len_])+' – '+mLabel(C.ms[f_-1])}`:'last 3 months',
+     cmpNow=(a,b)=>hasPrev?a:b;
+   // when comparing with the previous period, "recent" = this period and "base" = previous period
+   const tot=sm(R_,x=>x.qty*x.price),sp=tot/len_,sp3=P3.length?sm(P3,x=>x.qty*x.price)/n3:NaN,
      ot=R_.length?sm(R_,x=>x.delay<=0?1:0)/R_.length:NaN,ot3=P3.length?sm(P3,x=>x.delay<=0?1:0)/P3.length:NaN,
      pp=sm(R_,x=>x.rej)/Math.max(1,sm(R_,x=>x.qty))*1e6,pp3=P3.length?sm(P3,x=>x.rej)/Math.max(1,sm(P3,x=>x.qty))*1e6:NaN,
-     pvb=sm(R_,x=>x.std*x.qty),pvp=pvb?sm(R_,x=>(x.price-x.std)*x.qty)/pvb:NaN,pvb3=sm(P3,x=>x.std*x.qty),pvp3=pvb3?sm(P3,x=>(x.price-x.std)*x.qty)/pvb3:NaN,
+     pvb=sm(R_,x=>x.std*x.qty),pv=sm(R_,x=>(x.price-x.std)*x.qty),pvp=pvb?pv/pvb:NaN,pvb3=sm(P3,x=>x.std*x.qty),pvp3=pvb3?sm(P3,x=>(x.price-x.std)*x.qty)/pvb3:NaN,
      dd=x=>x.recd-x.pod,lt=R_.length?sm(R_,dd)/R_.length:NaN,lt3=P3.length?sm(P3,dd)/P3.length:NaN;
-   const T=(up,txt,good)=>`<b style="color:${good===null?'var(--ink)':good?'var(--ok)':'var(--bad)'}">${up?'▲':'▼'} ${txt}</b> last 3 months`,
-     same='no change in the last 3 months',pl=n=>n+' day'+(n===1?'':'s');
-   const tS=sp&&isFinite(sp3)?(r=>Math.abs(r)<.005?same:T(r>0,pct(Math.abs(r),0)+' per month',null))(sp3/sp-1):'';
-   const tO=isFinite(ot3)?(d=>Math.abs(d)<.0005?same:T(d>0,(Math.abs(d)*100).toFixed(1)+' pts',d>0))(ot3-ot):'';
-   const tQ=isFinite(pp3)?(d=>Math.round(d)===0?same:T(d>0,nf.format(Math.abs(Math.round(d)))+' PPM',d<0))(pp3-pp):'';
-   const tP=isFinite(pvp3)?(d=>Math.abs(d)<.0005?same:T(d>0,(Math.abs(d)*100).toFixed(1)+' pts',d<0))(pvp3-pvp):'';
-   const tL=isFinite(lt3)?(d=>Math.round(d)===0?same:T(d>0,pl(Math.abs(Math.round(d))),d<0))(lt3-lt):'';
+   // d = recent minus base
+   const D=(now,base,rec)=>hasPrev?now-base:rec-now;
+   const T=(up,txt,good)=>`<b style="color:${good===null?'var(--ink)':good?'var(--ok)':'var(--bad)'}">${up?'▲':'▼'} ${txt}</b> ${trLab}`,
+     same='no change '+trLab,pl=n=>n+' day'+(n===1?'':'s');
+   const tS=sp&&isFinite(sp3)?(r=>Math.abs(r)<.005?same:T(r>0,pct(Math.abs(r),0)+' per month',null))(hasPrev?sp/sp3-1:sp3/sp-1):'';
+   const tO=isFinite(ot3)?(d=>Math.abs(d)<.0005?same:T(d>0,(Math.abs(d)*100).toFixed(1)+' pts',d>0))(D(ot,ot3,ot3)):'';
+   const tQ=isFinite(pp3)?(d=>Math.round(d)===0?same:T(d>0,nf.format(Math.abs(Math.round(d)))+' PPM',d<0))(D(pp,pp3,pp3)):'';
+   const tP=isFinite(pvp3)?(d=>Math.abs(d)<.0005?same:T(d>0,(Math.abs(d)*100).toFixed(1)+' pts',d<0))(D(pvp,pvp3,pvp3)):'';
+   const tL=isFinite(lt3)?(d=>Math.round(d)===0?same:T(d>0,pl(Math.abs(Math.round(d))),d<0))(D(lt,lt3,lt3)):'';
    const card=(k,v,st,tr)=>kpiCard(k,v,`${st?`<span class="kst">${st}</span>`:''}<span class="ktr">${tr}</span>`);
    $('purKpis').innerHTML=
-     card('Spend (12 months)',kusd(C.tot.spend),'',tS)+
-     card('Supplier on-time delivery',pct(C.tot.otd),`${C.tot.otd>=PSET.otdT?pill('ok','On target'):pill('bad','Below target')} target ${pct(PSET.otdT,0)}`,tO)+
-     card('Quality',nf.format(Math.round(C.tot.ppm))+' PPM',`${C.tot.ppm<=PSET.ppmT?pill('ok','On target'):pill('bad','Above target')} target ${nf.format(PSET.ppmT)} PPM`,tQ)+
-     card('Price variance (PPV)',(C.tot.ppv>0?'+':'')+kusd(C.tot.ppv),`${spct(C.tot.ppvp)} vs. standard price`,tP)+
+     card(`Spend (${len_===1?'1 month':len_+' months'})`,kusd(tot),'',tS)+
+     card('Supplier on-time delivery',pct(ot),`${ot>=PSET.otdT?pill('ok','On target'):pill('bad','Below target')} target ${pct(PSET.otdT,0)}`,tO)+
+     card('Quality',nf.format(Math.round(pp))+' PPM',`${pp<=PSET.ppmT?pill('ok','On target'):pill('bad','Above target')} target ${nf.format(PSET.ppmT)} PPM`,tQ)+
+     card('Price variance (PPV)',(pv>0?'+':'')+kusd(pv),`${spct(pvp)} vs. standard price`,tP)+
      `<button type="button" class="kpi actt" data-ago="sup" data-af2="lt"><span class="k">Average lead time</span><span class="v">${isFinite(lt)?Math.round(lt)+' days':'—'}</span><span class="d"><span class="ktr">${tL}</span></span><span class="go" aria-hidden="true">→</span></button>`;}
 
   {const ld=C.pos.filter(p=>p.st==='bad').length,mn=C.mrp.filter(m=>m.status==='now'||m.status==='late').length,mp=C.mrp.filter(m=>m.status==='plan').length,AG=agreements(),ab=AG.filter(g=>g.st==='bad').length,aw=AG.filter(g=>g.st==='warn').length;
@@ -1709,7 +1731,10 @@ function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();con
   if(PAGE==='pur'){const sel_=$('otdSup'),list_=C.sup.slice().sort((a,b)=>a.name.localeCompare(b.name));if(PUI.otdSup&&PUI.otdSup!=='All'&&!list_.find(s=>s.id===PUI.otdSup))PUI.otdSup='All';
     sel_.innerHTML='<option value="All">All suppliers</option>'+list_.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');sel_.value=PUI.otdSup||'All';
     const S_=list_.find(s=>s.id===sel_.value);if(S_)OTDV_=S_.monthly.map(v=>isFinite(v)?v:null);}
-  if(PAGE==='pur')lineChart($('otdChart'),{labels,series:[{values:OTDV_,color:'var(--blue)',area:true,end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.max(0,Math.floor((Math.min(.75,...OTDV_.filter(v=>v!=null))-.05)*10)/10),yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time <b>${pct(OTDV_[i])}</b> · target ${pct(PSET.otdT,0)}`});
+  const oF_=Math.max(0,Math.min(PUI.of??0,labels.length-1)),oT_=Math.max(oF_,Math.min(PUI.ot??labels.length-1,labels.length-1)),OL_=labels.slice(oF_,oT_+1);OTDV_=OTDV_.slice(oF_,oT_+1);
+  if(PAGE==='pur'){const all_=C.sup.flatMap(s=>s.rec),Q_=OL_.map((_,k)=>{const l=all_.filter(x=>x.i===oF_+k),q=l.reduce((a,x)=>a+x.qty,0);return q?l.reduce((a,x)=>a+x.rej,0)/q*1e6:null;});
+    lineChart($('ppmChart'),{labels:OL_,series:[{values:Q_,color:'var(--blue)',area:true,end:true},{values:OL_.map(()=>PSET.ppmT),color:'var(--red)',dash:true}],yMin:0,yMax:niceMax(Math.max(PSET.ppmT,...Q_.filter(v=>v!=null))*1.1),fmt:v=>nf.format(Math.round(v)),tipFmt:i=>`${OL_[i]}<br>Quality <b>${Q_[i]==null?'no deliveries':nf.format(Math.round(Q_[i]))+' PPM'}</b> · target ${nf.format(PSET.ppmT)}`});}
+  if(PAGE==='pur')lineChart($('otdChart'),{labels:OL_,series:[{values:OTDV_,color:'var(--blue)',area:true,end:true},{values:OL_.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.max(0,Math.floor((Math.min(.75,...OTDV_.filter(v=>v!=null))-.05)*10)/10),yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${OL_[i]}<br>On-time <b>${pct(OTDV_[i])}</b> · target ${pct(PSET.otdT,0)}`});
   if(PAGE==='sup'){const ss=C.sup.slice().sort((a,b)=>b.spend-a.spend);
     const S=PUI.sup==='All'?supAgg(C.sup):C.sup.find(s=>s.id===PUI.sup),roll=S.monthly.map((_,i)=>{const l=S.rec.filter(x=>x.i<=i&&x.i>i-3);return i<2||!l.length?null:l.filter(x=>x.delay<=0).length/l.length;}),mn=Math.min(.7,...roll.filter(v=>v!=null))-.05;
     const n_=labels.length;PUI.df??=0;PUI.dt??=n_-1;const D0_=Math.max(0,Math.min(PUI.df,n_-1)),D1_=Math.max(D0_,Math.min(PUI.dt,n_-1));{const o_=labels.map((l,i)=>`<option value="${i}">${l}</option>`).join(''),a_=$('supDF'),b_=$('supDT');if(a_.options.length!==n_){a_.innerHTML=o_;b_.innerHTML=o_;}a_.value=D0_;b_.value=D1_;}
@@ -1978,6 +2003,7 @@ function supPerUI(){if(PUI.pf!=null&&PUI.pt!=null&&PUI.pf>PUI.pt)[PUI.pf,PUI.pt]
 ['supDF','supDT'].forEach(id=>$(id).addEventListener('change',()=>{PUI.df=+$('supDF').value;PUI.dt=+$('supDT').value;if(PUI.df>PUI.dt)[PUI.df,PUI.dt]=[PUI.dt,PUI.df];drawPurch();}));
 function supAgg(list){const rr=list.flatMap(s=>s.rec),ot=rr.length?rr.filter(x=>x.delay<=0).length/rr.length:NaN,q=rr.reduce((a,x)=>a+x.qty,0),rej=rr.reduce((a,x)=>a+x.rej,0),sp=rr.reduce((a,x)=>a+x.qty*x.price,0),sd=rr.reduce((a,x)=>a+x.qty*x.std,0);
   return {id:'All',name:'All suppliers',rec:rr,monthly:PC.ms.map((_,i)=>{const l=rr.filter(x=>x.i===i);return l.length?l.filter(x=>x.delay<=0).length/l.length:NaN;}),otd:ot,ppm:q?rej/q*1e6:NaN,lt:rr.length?rr.reduce((a,x)=>a+(x.recd-x.pod),0)/rr.length/7:NaN,ppvp:sd?(sp-sd)/sd:NaN};}
+['ovF','ovT'].forEach(id=>$(id).addEventListener('change',()=>{PUI.of=+$('ovF').value;PUI.ot=+$('ovT').value;if(PUI.of>PUI.ot)[PUI.of,PUI.ot]=[PUI.ot,PUI.of];renderPurch();draw();}));
 
 function dataHead(){const pr=CURMOD==='pr';$('impH').textContent=pr?'Data · Procurement':'Data · Demand Planning';
   $('impNote').textContent=pr?'Procurement reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Demand Planning is not affected.':'Demand Planning reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Procurement is not affected.';
