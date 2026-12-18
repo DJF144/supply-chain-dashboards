@@ -1575,7 +1575,7 @@ function purchCalc(){
   const MM=new Map(mrp.map(m=>[m.id,m]));
   // open PO status
   const SOTD=new Map(SUPP.map(S=>{const l=rec.filter(x=>x.sup===S.id);return [S.id,l.length?l.filter(x=>x.delay<=0).length/l.length:1];}));
-  const pos=open.map(o=>{const m=MM.get(o.part),S=SUPM.get(o.sup),late=Math.max(0,today-o.due),openQ=o.qty-o.recv,covDays=m&&m.daily>0?Math.round(m.onHand/m.daily):null;
+  const pos=open.map(o=>{const m=MM.get(o.part),S=SUPM.get(o.sup),late=Math.max(0,today-o.due),openQ=o.qty-o.recv,covDays=m?m.cov:null;
     let st='ok',step='—';
     if(late>0){st=covDays!=null&&covDays<=21?'bad':'warn';step=st==='bad'?`Expedite now: stock covers ${covDays} days. Ask ${S.name.split(' ')[0]} for a ship date and partial delivery.`:'Late: ask supplier for a new confirmed ship date.';}
     else if(!o.conf){st='warn';step='Ask supplier for order confirmation.';}
