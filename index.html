@@ -496,6 +496,8 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
 .actt.hot:hover{box-shadow:inset 4px 0 0 var(--bad),0 8px 20px rgba(0,30,60,.10)}
 .actt .go{position:absolute;right:14px;top:10px;font-size:20px;color:var(--muted);transition:transform .15s,color .15s}
 .actt:hover .go{color:var(--blue);transform:translateX(3px)}
+#purKpis .kpi .d{display:grid;gap:4px}
+#purKpis .ktr{color:var(--muted)}
 
 </style></head><body>
 <header class="band">
@@ -1595,14 +1597,27 @@ function renderPurch(){
   // overview
   const late=C.pos.filter(p=>p.late>0),openV=C.pos.reduce((a,p)=>a+p.value,0),now=C.mrp.filter(m=>m.status==='now'||m.status==='late');
   const tr=(a,b)=>isFinite(a)&&isFinite(b)?`<span class="trend ${a>=b?'up':'dn'}">${a>=b?'▲':'▼'} ${pct(a,0)} last 3 mo</span>`:'';
-  $('purKpis').innerHTML=
-    kpiCard('Spend (12 months)',kusd(C.tot.spend),'')+
-    kpiCard('Supplier on-time delivery',pct(C.tot.otd),`${C.tot.otd>=PSET.otdT?pill('ok','On target'):pill('bad','Below target')} target ${pct(PSET.otdT,0)} · ${tr(C.tot.otd3,C.tot.otd)}`)+
-    kpiCard('Quality',nf.format(Math.round(C.tot.ppm))+' PPM',`${C.tot.ppm<=PSET.ppmT?pill('ok','On target'):pill('bad','Above target')} target ${nf.format(PSET.ppmT)} PPM`)+
-    kpiCard('Price variance (PPV)',(C.tot.ppv>0?'+':'')+kusd(C.tot.ppv),`${spct(C.tot.ppvp)} vs. standard price`)+
-    (()=>{const R_=C.sup.flatMap(s=>s.rec),dd=x=>x.recd-x.pod,lt=R_.length?R_.reduce((a,x)=>a+dd(x),0)/R_.length:NaN,l3=R_.filter(x=>x.i>=9),lt3=l3.length?l3.reduce((a,x)=>a+dd(x),0)/l3.length:NaN;
-      const df=isFinite(lt3)?Math.round(lt3-lt):0,pl=n=>n+' day'+(n===1?'':'s'),dtx=!isFinite(lt3)||df===0?'no change in the last 3 months':df<0?`<b style="color:var(--ok)">▼ ${pl(-df)} shorter</b> in the last 3 months`:`<b style="color:var(--bad)">▲ ${pl(df)} longer</b> in the last 3 months`;
-      return `<button type="button" class="kpi actt" data-ago="sup" data-af2="lt"><span class="k">Average lead time</span><span class="v">${isFinite(lt)?Math.round(lt)+' days':'—'}</span><span class="d">${dtx}</span><span class="go" aria-hidden="true">→</span></button>`;})();
+  {const R_=C.sup.flatMap(s=>s.rec),P3=R_.filter(x=>x.i>=9),sm=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+   const sp=sm(R_,x=>x.qty*x.price)/12,sp3=sm(P3,x=>x.qty*x.price)/3,
+     ot=R_.length?sm(R_,x=>x.delay<=0?1:0)/R_.length:NaN,ot3=P3.length?sm(P3,x=>x.delay<=0?1:0)/P3.length:NaN,
+     pp=sm(R_,x=>x.rej)/Math.max(1,sm(R_,x=>x.qty))*1e6,pp3=P3.length?sm(P3,x=>x.rej)/Math.max(1,sm(P3,x=>x.qty))*1e6:NaN,
+     pvb=sm(R_,x=>x.std*x.qty),pvp=pvb?sm(R_,x=>(x.price-x.std)*x.qty)/pvb:NaN,pvb3=sm(P3,x=>x.std*x.qty),pvp3=pvb3?sm(P3,x=>(x.price-x.std)*x.qty)/pvb3:NaN,
+     dd=x=>x.recd-x.pod,lt=R_.length?sm(R_,dd)/R_.length:NaN,lt3=P3.length?sm(P3,dd)/P3.length:NaN;
+   const T=(up,txt,good)=>`<b style="color:${good===null?'var(--ink)':good?'var(--ok)':'var(--bad)'}">${up?'▲':'▼'} ${txt}</b> last 3 months`,
+     same='no change in the last 3 months',pl=n=>n+' day'+(n===1?'':'s');
+   const tS=sp&&isFinite(sp3)?(r=>Math.abs(r)<.005?same:T(r>0,pct(Math.abs(r),0)+' per month',null))(sp3/sp-1):'';
+   const tO=isFinite(ot3)?(d=>Math.abs(d)<.0005?same:T(d>0,(Math.abs(d)*100).toFixed(1)+' pts',d>0))(ot3-ot):'';
+   const tQ=isFinite(pp3)?(d=>Math.round(d)===0?same:T(d>0,nf.format(Math.abs(Math.round(d)))+' PPM',d<0))(pp3-pp):'';
+   const tP=isFinite(pvp3)?(d=>Math.abs(d)<.0005?same:T(d>0,(Math.abs(d)*100).toFixed(1)+' pts',d<0))(pvp3-pvp):'';
+   const tL=isFinite(lt3)?(d=>Math.round(d)===0?same:T(d>0,pl(Math.abs(Math.round(d))),d<0))(lt3-lt):'';
+   const card=(k,v,st,tr)=>kpiCard(k,v,`${st?`<span class="kst">${st}</span>`:''}<span class="ktr">${tr}</span>`);
+   $('purKpis').innerHTML=
+     card('Spend (12 months)',kusd(C.tot.spend),'',tS)+
+     card('Supplier on-time delivery',pct(C.tot.otd),`${C.tot.otd>=PSET.otdT?pill('ok','On target'):pill('bad','Below target')} target ${pct(PSET.otdT,0)}`,tO)+
+     card('Quality',nf.format(Math.round(C.tot.ppm))+' PPM',`${C.tot.ppm<=PSET.ppmT?pill('ok','On target'):pill('bad','Above target')} target ${nf.format(PSET.ppmT)} PPM`,tQ)+
+     card('Price variance (PPV)',(C.tot.ppv>0?'+':'')+kusd(C.tot.ppv),`${spct(C.tot.ppvp)} vs. standard price`,tP)+
+     `<button type="button" class="kpi actt" data-ago="sup" data-af2="lt"><span class="k">Average lead time</span><span class="v">${isFinite(lt)?Math.round(lt)+' days':'—'}</span><span class="d"><span class="ktr">${tL}</span></span><span class="go" aria-hidden="true">→</span></button>`;}
+
   {const ld=C.pos.filter(p=>p.st==='bad').length,mn=C.mrp.filter(m=>m.status==='now'||m.status==='late').length,mp=C.mrp.filter(m=>m.status==='plan').length,AG=agreements(),ab=AG.filter(g=>g.st==='bad').length,aw=AG.filter(g=>g.st==='warn').length;
    const at=(k,v,d,go,f,hot)=>`<button type="button" class="kpi actt${hot?' hot':''}" data-ago="${go}" data-af2="${f}"><span class="k">${k}</span><span class="v">${v}</span><span class="d">${d}</span><span class="go" aria-hidden="true">→</span></button>`;
    $('purActs').innerHTML=
