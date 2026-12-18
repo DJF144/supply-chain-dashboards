@@ -652,7 +652,7 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
       <h2 id="scH">Top supplier scorecard</h2>
       <p class="note">Top 20 suppliers by direct material spend · last 12 months of receipts · score = 50% on-time delivery + 30% quality + 20% price</p>
       <div class="stats" id="supSum"></div>
-      <div class="filters" id="supSortF" role="group" aria-label="Sort suppliers" style="margin:4px 0 10px"></div>
+      <div class="bar" style="margin:4px 0 10px"><span class="lbl">Sort by</span><select class="sel" id="supSortF" aria-label="Sort suppliers"></select></div>
       <div class="tbl"><table><thead><tr><th class="l">Supplier</th><th class="l">Commodity group</th><th>Spend</th><th>On-time delivery</th><th>Last 3 months</th><th>Quality (PPM)</th><th>Lead time (wks)</th><th>PPV</th><th>Open / late POs</th><th class="c">Source</th><th>Score</th><th class="c">Rating</th></tr></thead><tbody id="supBody"></tbody></table></div>
     </section>
     <div>
@@ -1691,7 +1691,7 @@ function renderPo(){const C=PC;
 }
 function renderSup(){supSortChips();const C=PC,rated=k=>C.sup.filter(s=>s.rating===k).length,wlt=C.sup.reduce((a,s)=>a+s.lt*s.spend,0)/C.tot.spend;
   $('supSum').innerHTML=`<div><b>${C.sup.length}</b><span>Top suppliers</span></div><div><b>${rated('A')} / ${rated('B')} / ${rated('C')}</b><span>Rated A / B / C</span></div><div><b>${C.sup.filter(s=>s.sole).length}</b><span>Sole-source suppliers</span></div><div><b>${wlt.toFixed(1)} wks</b><span>Avg lead time (spend-weighted)</span></div><div><b>${C.sup.filter(s=>pCountryRisk(s.country)===1).length} / ${C.sup.length}</b><span>US-based suppliers</span></div>`;
-  $('supBody').innerHTML=C.sup.slice().sort((a,b)=>PUI.supSort==='lt'?b.lt-a.lt:b.spend-a.spend).map(s=>`<tr data-sup="${s.id}" style="cursor:pointer"><td class="l"><b>${esc(s.name)}</b><div class="mdl">${esc(s.loc)}</div></td><td class="l">${esc(s.com)}</td>${td(kusd(s.spend))}<td class="num">${s.otd>=PSET.otdT?pct(s.otd):pill(s.otd>=PSET.otdT-.07?'warn':'bad',pct(s.otd))}</td><td class="num"><span class="trend ${s.otd3>=s.otd?'up':'dn'}">${s.otd3>=s.otd?'▲':'▼'}</span> ${pct(s.otd3)}</td><td class="num">${s.ppm<=PSET.ppmT?nf.format(Math.round(s.ppm)):pill(s.ppm<=PSET.ppmT*2?'warn':'bad',nf.format(Math.round(s.ppm)))}</td>${td(s.lt.toFixed(1))}${td(spct(s.ppvp))}${td(s.open+' / '+(s.lateN?`<b style="color:var(--bad)">${s.lateN}</b>`:'0'))}<td class="c">${s.sole?pill('warn','Sole source'):'Multi'}</td>${td(s.score)}<td class="c">${pill(s.rating==='A'?'ok':s.rating==='B'?'warn':'bad',s.rating==='A'?'A · Preferred':s.rating==='B'?'B · Approved':'C · Improve')}</td></tr>`).join('');
+  $('supBody').innerHTML=C.sup.slice().sort(supCmp).map(s=>`<tr data-sup="${s.id}" style="cursor:pointer"><td class="l"><b>${esc(s.name)}</b><div class="mdl">${esc(s.loc)}</div></td><td class="l">${esc(s.com)}</td>${td(kusd(s.spend))}<td class="num">${s.otd>=PSET.otdT?pct(s.otd):pill(s.otd>=PSET.otdT-.07?'warn':'bad',pct(s.otd))}</td><td class="num"><span class="trend ${s.otd3>=s.otd?'up':'dn'}">${s.otd3>=s.otd?'▲':'▼'}</span> ${pct(s.otd3)}</td><td class="num">${s.ppm<=PSET.ppmT?nf.format(Math.round(s.ppm)):pill(s.ppm<=PSET.ppmT*2?'warn':'bad',nf.format(Math.round(s.ppm)))}</td>${td(s.lt.toFixed(1))}${td(spct(s.ppvp))}${td(s.open+' / '+(s.lateN?`<b style="color:var(--bad)">${s.lateN}</b>`:'0'))}<td class="c">${s.sole?pill('warn','Sole source'):'Multi'}</td>${td(s.score)}<td class="c">${pill(s.rating==='A'?'ok':s.rating==='B'?'warn':'bad',s.rating==='A'?'A · Preferred':s.rating==='B'?'B · Approved':'C · Improve')}</td></tr>`).join('');
   if(!C.sup.find(s=>s.id===PUI.sup))PUI.sup=C.sup[0].id;
   $('supSel').innerHTML=C.sup.map(s=>`<option value="${s.id}"${s.id===PUI.sup?' selected':''}>${esc(s.name)}</option>`).join('');
   const S=C.sup.find(s=>s.id===PUI.sup);
@@ -1911,9 +1911,21 @@ let PSRCNAME=null;
 ['purActs','purKpis'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('.actt');if(!b)return;const go=b.dataset.ago,f=b.dataset.af2;
   if(go==='po'){PUI.poF=f;PUI.poSup='All';renderPo();}else if(go==='mrp'){PUI.mrpF=f;renderMrp();}else if(go==='agr'){PUI.agF=f;renderAgr();}else if(go==='sup'){PUI.supSort='lt';renderSup();}
   showTab(go);window.scrollTo(0,0);}));
-function supSortChips(){chips($('supSortF'),['Spend','Lead time'],PUI.supSort==='lt'?'Lead time':'Spend','ss',v=>'Sort by '+v.toLowerCase());}
+const NUM_=v=>isFinite(v)?v:-1e9,SUPSORTS=[
+ ['spend','Spend (highest first)',(a,b)=>b.spend-a.spend],
+ ['otd','On-time delivery (lowest first)',(a,b)=>NUM_(-a.otd)<NUM_(-b.otd)?1:NUM_(-a.otd)>NUM_(-b.otd)?-1:b.spend-a.spend],
+ ['otd3','Last 3 months (lowest first)',(a,b)=>(isFinite(a.otd3)?a.otd3:2)-(isFinite(b.otd3)?b.otd3:2)||b.spend-a.spend],
+ ['ppm','Quality PPM (highest first)',(a,b)=>NUM_(b.ppm)-NUM_(a.ppm)||b.spend-a.spend],
+ ['lt','Lead time (longest first)',(a,b)=>NUM_(b.lt)-NUM_(a.lt)],
+ ['ppv','PPV (paid most above standard first)',(a,b)=>NUM_(b.ppvp)-NUM_(a.ppvp)],
+ ['po','Open / late POs (most late first)',(a,b)=>b.lateN-a.lateN||b.open-a.open],
+ ['src','Source (sole source first)',(a,b)=>(b.sole?1:0)-(a.sole?1:0)||b.spend-a.spend],
+ ['score','Score (lowest first)',(a,b)=>a.score-b.score||b.spend-a.spend],
+ ['rating','Rating (C first)',(a,b)=>b.rating.localeCompare(a.rating)||a.score-b.score]];
+function supCmp(a,b){const o=SUPSORTS.find(x=>x[0]===PUI.supSort)||SUPSORTS[0];return o[2](a,b);}
+function supSortChips(){const e=$('supSortF');if(!e.options.length)e.innerHTML=SUPSORTS.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');e.value=PUI.supSort||'spend';}
 $('spendChart').addEventListener('click',e=>{const b=e.target.closest('[data-tsup]');if(!b)return;PUI.sup=b.dataset.tsup;PUI.supSort='spend';renderSup();showTab('sup');window.scrollTo(0,0);drawPurch();});
-$('supSortF').addEventListener('click',e=>{const b=e.target.closest('[data-ss]');if(!b)return;PUI.supSort=b.dataset.ss==='Lead time'?'lt':'spend';renderSup();drawPurch();});
+$('supSortF').addEventListener('change',e=>{PUI.supSort=e.target.value;renderSup();drawPurch();});
 function dataHead(){const pr=CURMOD==='pr';$('impH').textContent=pr?'Data · Procurement':'Data · Demand Planning';
   $('impNote').textContent=pr?'Procurement reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Demand Planning is not affected.':'Demand Planning reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Procurement is not affected.';
   $('sampleLink').setAttribute('href',pr?'procurement-sample-data.xlsx':'demand-planning-sample-data.xlsx');$('srcName').textContent=pr?(PSRCNAME||'Sample data'):SRC;renderDataSummary();}
