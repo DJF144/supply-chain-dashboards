@@ -32,6 +32,11 @@ A **My commodities** filter at the top lets a buyer show only their own commodit
 
 ## Data
 
-Both sections read from one Excel workbook (`supply-chain-sample-data.xlsx`). Open the **Data** tab in either section to download the sample file or import your own. The workbook has an Overview sheet, six demand planning sheets (Sales, Inventory, Orders, Plan, Consensus History, Previous Plan) and eight procurement sheets (Suppliers, Parts, BOM, Receipts, Open POs, Agreements, Commodity Inputs, Targets), each formatted as an Excel table and mapped to its real-life SAP source.
+Each section has its own Excel file. Open the **Data** tab in a section to download its sample file or import your own; an import only changes that section.
+
+- **Demand Planning:** `demand-planning-sample-data.xlsx` with Sales, Inventory, Orders, Plan, Consensus History and Previous Plan.
+- **Procurement:** `procurement-sample-data.xlsx` with Suppliers, Parts, BOM, Receipts, Open POs, Agreements, Commodity Inputs and Targets.
+
+Each file has an Overview sheet, and every sheet is an Excel table mapped to its real-life SAP source.
 
 Built by David Fulton.

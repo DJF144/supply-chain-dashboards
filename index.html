@@ -709,8 +709,8 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
   <!-- 01 Data -->
   <div id="pg-data" class="page" role="tabpanel" aria-labelledby="tab-data" hidden>
     <section class="panel" aria-labelledby="impH">
-      <h2 id="impH">Data · one Excel file for both sections</h2>
-      <p class="note">Demand Planning and Procurement both read from this workbook. Download the sample file to see the structure, edit it in Excel, then import it.</p>
+      <h2 id="impH">Data</h2>
+      <p class="note" id="impNote"></p>
       <div class="dsrc">
         <span class="name" id="srcName">Sample data</span>
         <span style="display:flex;gap:8px;flex-wrap:wrap">
@@ -722,8 +722,8 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
       <div class="drop" id="drop">Drop .xlsx file here</div>
     </section>
     <section class="panel" aria-labelledby="wbH">
-      <h2 id="wbH">What the workbook contains</h2>
-      <div class="tbl compact"><table><thead><tr><th class="l">Sheet</th><th class="l">Section</th><th>Rows</th><th class="l">Source</th></tr></thead><tbody id="wbBody"></tbody></table></div>
+      <h2 id="wbH">What the file contains</h2>
+      <div class="tbl compact"><table><thead><tr><th class="l">Sheet</th><th>Rows</th><th class="l">Source</th></tr></thead><tbody id="wbBody"></tbody></table></div>
     </section>
     <div class="grid2b" id="dpOnlyData">
       <section class="panel" aria-labelledby="abcH">
@@ -1815,7 +1815,7 @@ function renderDataSummary(){if(!$('wbBody'))return;const s=PD.src,fromFile=!!PS
     ['Consensus History','Demand planning',DATA.consensusHistory.length,dfile],['Previous Plan','Demand planning',DATA.previousPlan.length,dfile],
     ['Suppliers','Procurement',s.suppliers.length,fromFile],['Parts','Procurement',s.parts.length,fromFile],['BOM','Procurement',s.bom.length,fromFile],['Receipts','Procurement',s.receipts.length,fromFile],
     ['Open POs','Procurement',s.open.length,fromFile],['Agreements','Procurement',(s.agreements||[]).length,fromFile],['Commodity Inputs','Procurement',s.commodities.length,fromFile],['Targets','Procurement',2,fromFile]];
-  $('wbBody').innerHTML=rows.map(r=>`<tr><td class="l"><b>${r[0]}</b></td><td class="l">${r[1]}</td>${td(n0(r[2]))}<td class="l">${r[3]?pill('ok','From your file'):'<span class="pill" style="background:var(--soft);color:var(--muted)">Sample data</span>'}</td></tr>`).join('');}
+  $('wbBody').innerHTML=rows.filter(r=>(CURMOD==='pr')===(r[1]==='Procurement')).map(r=>`<tr><td class="l"><b>${r[0]}</b></td>${td(n0(r[2]))}<td class="l">${r[3]?pill('ok','From your file'):'<span class="pill" style="background:var(--soft);color:var(--muted)">Sample data</span>'}</td></tr>`).join('');}
 $('agFilter').addEventListener('click',e=>{const b=e.target.closest('[data-af]');if(!b)return;PUI.agF=b.dataset.af;renderAgr();});
 $('mrpFilter').addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b)return;PUI.mrpF=b.dataset.mf;renderMrp();});
 $('poFilter').addEventListener('click',e=>{const b=e.target.closest('[data-pf]');if(!b)return;PUI.poF=b.dataset.pf;renderPo();});
@@ -1842,7 +1842,7 @@ function modSync(t){const m=modOf(t);CURMOD=m;if(t!=='data'&&(m==='dp'||m==='pr'
   const tabsNav=document.querySelector('nav.tabs'),nonav=m==='home'||m==='cs';tabsNav.hidden=nonav;document.querySelector('header.band').classList.toggle('nonav',nonav);
   document.querySelectorAll('nav.tabs .tab').forEach(b=>{const md=b.dataset.mod||'dp';b.hidden=!(md==='both'||md===m);});
   $('ctxMod').textContent=MODN[m];$('ctxMod').hidden=false;$('ctxWs').hidden=true;document.querySelectorAll('#secList [data-sw]').forEach(b=>b.setAttribute('aria-current',b.dataset.sw===m?'true':'false'));
-  $('comBar').hidden=m!=='pr'||t==='data';$('dpOnlyData').hidden=m==='pr';if(m==='cs'||m==='home')CS.from=false;$('csBack').hidden=!CS.from;}
+  $('comBar').hidden=m!=='pr'||t==='data';$('dpOnlyData').hidden=m==='pr';if(t==='data')dataHead();if(m==='cs'||m==='home')CS.from=false;$('csBack').hidden=!CS.from;}
 (()=>{const btn=$('secBtn'),list=$('secList'),items=()=>[...list.querySelectorAll('[role="menuitem"]')];
   const close=(f)=>{list.hidden=true;btn.setAttribute('aria-expanded','false');if(f)btn.focus();};
   const open=()=>{list.hidden=false;btn.setAttribute('aria-expanded','true');(items().find(b=>b.getAttribute('aria-current')==='true')||items()[0]).focus();};
@@ -1858,6 +1858,10 @@ function modSync(t){const m=modOf(t);CURMOD=m;if(t!=='data'&&(m==='dp'||m==='pr'
 const CS={open:0,from:false};
 document.addEventListener('click',e=>{const h=e.target.closest('.hcard');if(h){const t=h.dataset.go;showTab(t==='dash'?LASTP.dp:t==='pur'?LASTP.pr:t);window.scrollTo(0,0);}});
 
+let PSRCNAME=null;
+function dataHead(){const pr=CURMOD==='pr';$('impH').textContent=pr?'Data · Procurement':'Data · Demand Planning';
+  $('impNote').textContent=pr?'Procurement reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Demand Planning is not affected.':'Demand Planning reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Procurement is not affected.';
+  $('sampleLink').setAttribute('href',pr?'procurement-sample-data.xlsx':'demand-planning-sample-data.xlsx');$('srcName').textContent=pr?(PSRCNAME||'Sample data'):SRC;renderDataSummary();}
 const PAGES=['dash','sf','acc','ex','inv','cons','data','set','pur','mrp','po','agr','sup','str','pset','home'];
 function showTab(t){PAGE=t;modSync(t);try{history.replaceState(null,'',t==='home'?location.pathname+location.search:'#'+t);}catch(e){}PAGES.forEach(p=>{$('pg-'+p).hidden=p!==t;$('tab-'+p).setAttribute('aria-selected',p===t);});draw();}
 PAGES.forEach(p=>$('tab-'+p).addEventListener('click',()=>showTab(p)));
@@ -1915,8 +1919,12 @@ function showMsg(t,ok){const m=$('msg');m.textContent=t;m.className='msg '+(ok?'
 function handleFile(f){
   if(!f)return;if(typeof XLSX==='undefined'){showMsg('The Excel reader didn\'t load. Check your connection and reload the page.',false);return;}
   const rd=new FileReader();
-  rd.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const data=parseWorkbook(wb),pr=parseProcurement(wb);PSRC=pr;load(data,f.name);
-      showMsg(`Imported ${f.name}: ${nf.format(data.sales.length)} sales rows, ${data.inventory.length} inventory rows${data.plan.length?', business plan':''}${data.consensusHistory.length?', consensus history':''}${data.previousPlan.length?', previous plan':''}${pr?`; procurement: ${pr.suppliers.length} suppliers, ${pr.parts.length} parts, ${n0(pr.receipts.length)} receipts, ${pr.open.length} open POs, ${pr.agreements.length} agreements`:'; no procurement sheets found, so Procurement shows sample data'}.`,true);}
+  rd.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+      if(CURMOD==='pr'){const pr=parseProcurement(wb);if(!pr)throw new Error('This file has no procurement sheets. It needs Suppliers, Parts, BOM, Receipts and Open POs, like the procurement sample file.');
+        PSRC=pr;PSRCNAME=f.name;renderPurch();dataHead();
+        showMsg(`Imported ${f.name} into Procurement: ${pr.suppliers.length} suppliers, ${pr.parts.length} parts, ${n0(pr.receipts.length)} receipts, ${pr.open.length} open POs, ${pr.agreements.length} agreements. Demand Planning is unchanged.`,true);}
+      else{const data=parseWorkbook(wb);load(data,f.name);dataHead();
+        showMsg(`Imported ${f.name} into Demand Planning: ${nf.format(data.sales.length)} sales rows, ${data.inventory.length} inventory rows${data.plan.length?', business plan':''}${data.consensusHistory.length?', consensus history':''}${data.previousPlan.length?', previous plan':''}. Procurement is unchanged.`,true);}}
     catch(err){showMsg('Couldn\'t read '+f.name+'. '+err.message,false);}};
   rd.onerror=()=>showMsg('Couldn\'t open the file. Try saving it again as .xlsx.',false);rd.readAsArrayBuffer(f);
 }
