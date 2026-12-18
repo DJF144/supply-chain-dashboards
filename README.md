@@ -4,7 +4,7 @@ Live: https://djf144.github.io/supply-chain-dashboards/
 
 A portfolio demo that connects demand planning and purchasing for a maker of liquid analysis instruments (pH, conductivity, oxygen, turbidity and chlorine sensors, transmitters, analyzers and consumables). All products, suppliers and figures are fictional. It is not affiliated with any manufacturer.
 
-The app opens on a home page. Use the menu button (three lines) in the top-left corner to switch between Home, Demand Planning and Procurement.
+The app opens on a simple home page with two dashboards. Use the menu button (three lines) in the top-left corner to switch between Home, Demand Planning and Procurement.
 
 ## Demand planning
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Supply Chain Workspace · North America</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Supply Chain Dashboards</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -327,6 +327,28 @@ g.kb{cursor:grab;outline:none}g.kb:active{cursor:grabbing}g.kb:focus-visible .kc
 #pg-agr td .mdl{white-space:normal}
 #pg-agr td.num{white-space:nowrap}
 
+/* simple home page */
+.hs{max-width:760px;margin:0 auto}
+.hs-hero{text-align:center;padding:56px 12px 34px}
+.hs-hero h2{font:800 clamp(28px,4.4vw,42px)/1.1 var(--f-display);letter-spacing:-.02em;margin:0 0 12px;color:var(--ink)}
+.hs-hero p{margin:0;font-size:17px;color:var(--muted)}
+.hs-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:40px}
+.hs-card{position:relative;display:grid;justify-items:start;gap:6px;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:26px 26px 24px;cursor:pointer;font:inherit;box-shadow:0 1px 2px rgba(0,30,60,.04);transition:transform .18s,box-shadow .18s,border-color .18s}
+.hs-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(0,30,60,.12);border-color:transparent}
+.hs-card:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.hs-ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--navy);color:#fff;margin-bottom:10px}
+.hs-b .hs-ico{background:var(--blue)}
+.hs-card b{font:700 20px var(--f-display)}
+.hs-txt{color:var(--muted);font-size:14.5px}
+.hs-go{position:absolute;right:24px;top:26px;font-size:22px;color:var(--muted);transition:transform .18s,color .18s}
+.hs-card:hover .hs-go{transform:translateX(4px);color:var(--blue)}
+@media (max-width:640px){.hs-cards{grid-template-columns:1fr}.hs-hero{padding:36px 8px 24px}}
+.page.hs .hs-card{border:1px solid var(--line);grid-template-rows:none}
+.page.hs .hs-card:hover{border-color:transparent}
+.hs .hs-card .hs-ico{color:#fff}
+.hs .hs-card .hs-go{color:var(--muted)}
+.hs .hs-card:hover .hs-go{color:var(--blue)}
+
 /* ---- section dropdown in the header ---- */
 .hrow{justify-content:flex-start;flex-wrap:nowrap;gap:14px}
 .hrow h1.ctx-title{margin:0}
@@ -460,7 +482,7 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
 </style></head><body>
 <header class="band">
   <div class="wrap" style="padding-block:20px 0;display:block">
-    <div class="hrow"><div class="secm"><button type="button" id="secBtn" class="secbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="secList" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><div id="secList" class="secl" role="menu" aria-label="Sections" hidden><button type="button" role="menuitem" data-sw="home"><b>Home</b><span>Start page</span></button><button type="button" role="menuitem" data-sw="dp"><b>Demand Planning</b><span>Forecast, accuracy, inventory, demand review</span></button><button type="button" role="menuitem" data-sw="pr"><b>Procurement</b><span>Spend, POs, agreements, suppliers, strategy</span></button></div></div><h1 class="ctx-title" id="ctxH"><span id="ctxMod" hidden>Home</span><span id="ctxWs">Supply Chain Workspace · North America</span></h1></div>
+    <div class="hrow"><div class="secm"><button type="button" id="secBtn" class="secbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="secList" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><div id="secList" class="secl" role="menu" aria-label="Sections" hidden><button type="button" role="menuitem" data-sw="home"><b>Home</b><span>Start page</span></button><button type="button" role="menuitem" data-sw="dp"><b>Demand Planning</b><span>Forecast, accuracy, inventory, demand review</span></button><button type="button" role="menuitem" data-sw="pr"><b>Procurement</b><span>Spend, POs, agreements, suppliers, strategy</span></button></div></div><h1 class="ctx-title" id="ctxH"><span id="ctxMod" hidden>Home</span><span id="ctxWs">Supply Chain Dashboards</span></h1></div>
     <nav class="tabs" role="tablist" aria-label="Pages">
       <button type="button" class="tab" role="tab" id="tab-dash" aria-controls="pg-dash" aria-selected="true">Overview</button>
       <button type="button" class="tab" role="tab" id="tab-sf" aria-controls="pg-sf" aria-selected="false">Forecast</button>
@@ -659,27 +681,25 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
   <div id="pg-pset" class="page" role="tabpanel" aria-labelledby="tab-pset" hidden></div>
 
   <!-- Home -->
-  <div id="pg-home" class="page" role="tabpanel" aria-labelledby="tab-home" hidden>
-    <section class="home-hero">
-      <p class="eyebrow">Portfolio demo</p>
-      <h2>Supply Chain Workspace · North America</h2>
-      <p class="lead">One workspace for planning demand and buying the parts behind it.</p>
+  <div id="pg-home" class="page hs" role="tabpanel" aria-labelledby="tab-home" hidden>
+    <section class="hs-hero">
+      <h2>Supply Chain Dashboards</h2>
+      <p>Plan demand. Buy the parts behind it.</p>
     </section>
-    <div class="home-cards">
-      <button type="button" class="hcard" data-go="dash">
-        <span class="hc-ico" aria-hidden="true">01</span>
+    <div class="hs-cards">
+      <button type="button" class="hcard hs-card" data-go="dash">
+        <span class="hs-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 19h18M5 15l4-5 4 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <b>Demand Planning</b>
-        <span>Forecast, accuracy, exceptions, inventory and the monthly demand review.</span>
-        <i>Open →</i>
+        <span class="hs-txt">Forecast, accuracy and inventory</span>
+        <span class="hs-go" aria-hidden="true">→</span>
       </button>
-      <button type="button" class="hcard" data-go="pur">
-        <span class="hc-ico" aria-hidden="true">02</span>
+      <button type="button" class="hcard hs-card hs-b" data-go="pur">
+        <span class="hs-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
         <b>Procurement</b>
-        <span>Spend, material needs, open POs, stocking agreements, supplier scorecards and Kraljic strategy.</span>
-        <i>Open →</i>
+        <span class="hs-txt">Spend, orders and suppliers</span>
+        <span class="hs-go" aria-hidden="true">→</span>
       </button>
     </div>
-    <p class="home-note">All products, suppliers and figures are fictional. Data comes from one Excel workbook, which you can download and replace on the Data page.</p>
   </div>
 
   <button type="button" id="csBack" class="csback" hidden>← Back to case study</button>
