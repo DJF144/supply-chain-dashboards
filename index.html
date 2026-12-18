@@ -1949,7 +1949,7 @@ function supCmp(a,b){const o=SUPSORTS.find(x=>x[0]===PUI.supSort)||SUPSORTS[0];r
 function supSortChips(){const e=$('supSortF');if(!e.options.length)e.innerHTML=SUPSORTS.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');e.value=PUI.supSort||'spend';}
 $('spendChart').addEventListener('click',e=>{const b=e.target.closest('[data-tsup]');if(!b)return;PUI.sup=b.dataset.tsup;PUI.supSort='spend';renderSup();showTab('sup');window.scrollTo(0,0);drawPurch();});
 $('supSortF').addEventListener('change',e=>{PUI.supSort=e.target.value;renderSup();drawPurch();});
-function supPer(C0){const n=C0.ms.length;let f=PUI.pf??Math.max(0,n-3),t=PUI.pt??n-1;f=Math.max(0,Math.min(n-1,f));t=Math.max(0,Math.min(n-1,t));if(f>t)[f,t]=[t,f];PUI.pf=f;PUI.pt=t;
+function supPer(C0){const n=C0.ms.length;let f=PUI.pf??0,t=PUI.pt??n-1;f=Math.max(0,Math.min(n-1,f));t=Math.max(0,Math.min(n-1,t));if(f>t)[f,t]=[t,f];PUI.pf=f;PUI.pt=t;
   const len=t-f+1,pf=f-len,hasPrev=pf>=0,ot=l=>l.length?l.filter(x=>x.delay<=0).length/l.length:NaN,ml=i=>mLabel(C0.ms[i]);
   const cmpTxt=hasPrev?`the ${len===1?'month':len+' months'} before (${len===1?ml(pf):ml(pf)+' – '+ml(f-1)})`:(len>3?`the whole period`:'');
   const sup=C0.sup.map(S=>{const rr=S.rec.filter(x=>x.i>=f&&x.i<=t);
@@ -1960,7 +1960,7 @@ function supPer(C0){const n=C0.ms.length;let f=PUI.pf??Math.max(0,n-3),t=PUI.pt?
     return {...S,n:rr.length,spend,ppv,ppvp,otd,ppm,lt,score,tr,rating:score>=90?'A':score>=80?'B':'C',rec:rr};}).filter(s=>s.n>0);
   const tot=sup.reduce((a,s)=>a+s.spend,0)||1;
   return {...C0,sup,tot:{...C0.tot,spend:tot},per:{f,t,len,label:len===1?ml(f):ml(f)+' – '+ml(t),cmpTxt}};}
-function supPerUI(){if(PUI.pf!=null&&PUI.pt!=null&&PUI.pf>PUI.pt)[PUI.pf,PUI.pt]=[PUI.pt,PUI.pf];PUI.pf??=Math.max(0,PC.ms.length-3);PUI.pt??=PC.ms.length-1;const C0=PC,n=C0.ms.length,o=C0.ms.map((m,i)=>`<option value="${i}">${mLabel(m)}</option>`).join('');
+function supPerUI(){if(PUI.pf!=null&&PUI.pt!=null&&PUI.pf>PUI.pt)[PUI.pf,PUI.pt]=[PUI.pt,PUI.pf];PUI.pf??=0;PUI.pt??=PC.ms.length-1;const C0=PC,n=C0.ms.length,o=C0.ms.map((m,i)=>`<option value="${i}">${mLabel(m)}</option>`).join('');
   const a=$('supPF'),b=$('supPT');if(a.options.length!==n){a.innerHTML=o;b.innerHTML=o;}a.value=PUI.pf;b.value=PUI.pt;
 }
 ['supPF','supPT'].forEach(id=>$(id).addEventListener('change',()=>{PUI.pf=+$('supPF').value;PUI.pt=+$('supPT').value;renderSup();drawPurch();}));
