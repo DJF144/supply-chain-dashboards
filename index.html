@@ -482,6 +482,21 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
 @media (max-width:700px){.cslegend{justify-content:flex-start;flex-direction:column;gap:6px;margin-top:14px}}
 
 #dpOnlyData[hidden]{display:none}
+.rowlab{font:600 11.5px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 2px 8px}
+.rowlab:first-of-type{margin-top:4px}
+.kpis.k5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){.kpis.k5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.kpis.k5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#pg-pur>.grid2b{margin-top:16px;align-items:start}
+#pg-pur>section.panel{margin-top:16px}
+.actt{position:relative;text-align:left;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s,transform .15s}
+.actt:hover{border-color:var(--blue);box-shadow:0 8px 20px rgba(0,30,60,.10);transform:translateY(-2px)}
+.actt:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.actt.hot{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.actt.hot:hover{box-shadow:inset 4px 0 0 var(--bad),0 8px 20px rgba(0,30,60,.10)}
+.actt .go{position:absolute;right:14px;top:10px;font-size:20px;color:var(--muted);transition:transform .15s,color .15s}
+.actt:hover .go{color:var(--blue);transform:translateX(3px)}
+
 </style></head><body>
 <header class="band">
   <div class="wrap" style="padding-block:20px 0;display:block">
@@ -552,33 +567,28 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
   </section>
   <!-- P1 Procurement overview -->
   <div id="pg-pur" class="page" role="tabpanel" aria-labelledby="tab-pur" hidden>
-    <section class="kpis" aria-label="Purchasing key figures" id="purKpis"></section>
-    <div class="grid2">
+    <p class="rowlab">Performance · last 12 months</p>
+    <section class="kpis k5" aria-label="Performance" id="purKpis"></section>
+    <p class="rowlab">To do · click a tile to open the list</p>
+    <section class="kpis k5" aria-label="Actions" id="purActs"></section>
+    <div class="grid2b">
       <section class="panel" aria-labelledby="otdH">
         <h2 id="otdH">Supplier on-time delivery</h2>
         <p class="note">Share of receipts delivered on or before the confirmed date, by month</p>
         <div class="chart" id="otdChart"></div>
         <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>On-time delivery</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
-        <h2 style="margin-top:22px">Status at a glance</h2>
-        <div class="stats" id="purStatus" style="margin:8px 0 0"></div>
       </section>
-      <section class="panel" aria-labelledby="todoH">
-        <h2 id="todoH">Today's actions</h2>
-        <div class="actions" id="purActions"></div>
-      </section>
-    </div>
-    <div class="grid2b">
       <section class="panel" aria-labelledby="spH">
         <h2 id="spH">Spend by commodity group</h2>
         <p class="note">Last 12 months · direct material</p>
         <div id="spendBars" class="pbars"></div>
       </section>
-      <section class="panel" aria-labelledby="ppvH">
-        <h2 id="ppvH">Purchase price variance</h2>
-        <p class="note">Price paid vs. standard price · last 12 months · positive = paid more</p>
-        <div class="tbl compact"><table><thead><tr><th style="text-align:left">Commodity group</th><th>Spend</th><th>PPV</th><th>PPV %</th><th style="text-align:left">Driver</th></tr></thead><tbody id="ppvBody"></tbody></table></div>
-      </section>
     </div>
+    <section class="panel" aria-labelledby="ppvH">
+      <h2 id="ppvH">Purchase price variance</h2>
+      <p class="note">Price paid vs. standard price · last 12 months · positive = paid more</p>
+      <div class="tbl compact"><table><thead><tr><th style="text-align:left">Commodity group</th><th>Spend</th><th>PPV</th><th>PPV %</th><th style="text-align:left">Driver</th></tr></thead><tbody id="ppvBody"></tbody></table></div>
+    </section>
   </div>
 
   <!-- P2 Material needs -->
@@ -1579,7 +1589,7 @@ function renderComBar(){const all=[...new Set(SUPP.map(s=>s.com))];[...PUI.coms]
   $('comNote').textContent=PUI.coms.size?`Showing ${PUI.coms.size} of ${all.length} commodity groups`:`Showing all ${all.length} commodity groups`;}
 function renderPurch(){
   if(pStale())PD=purchBase();renderComBar();PC=purchCalc();const C=PC;renderDataSummary();
-  if(!PD.hasBom){['purKpis','purActions','spendBars','ppvBody','mrpBody','reqBody','poBody','supBody','rcBody'].forEach(id=>$(id).innerHTML='');
+  if(!PD.hasBom){['purKpis','purActs','spendBars','ppvBody','mrpBody','reqBody','poBody','supBody','rcBody'].forEach(id=>$(id).innerHTML='');
     $('purKpis').innerHTML='<p class="empty">The purchasing pages use the bill of materials for the sample products. Load the sample data to see them.</p>';return;}
   // overview
   const late=C.pos.filter(p=>p.late>0),openV=C.pos.reduce((a,p)=>a+p.value,0),now=C.mrp.filter(m=>m.status==='now'||m.status==='late');
@@ -1589,7 +1599,16 @@ function renderPurch(){
     kpiCard('Supplier on-time delivery',pct(C.tot.otd),`${C.tot.otd>=PSET.otdT?pill('ok','On target'):pill('bad','Below target')} target ${pct(PSET.otdT,0)} · ${tr(C.tot.otd3,C.tot.otd)}`)+
     kpiCard('Quality',nf.format(Math.round(C.tot.ppm))+' PPM',`${C.tot.ppm<=PSET.ppmT?pill('ok','On target'):pill('bad','Above target')} target ${nf.format(PSET.ppmT)} PPM`)+
     kpiCard('Price variance (PPV)',(C.tot.ppv>0?'+':'')+kusd(C.tot.ppv),`${spct(C.tot.ppvp)} vs. standard price`)+
-    kpiCard('Open purchase orders',String(C.pos.length),`${kusd(openV)} · ${late.length?pill('bad',late.length+' late'):pill('ok','none late')}`);
+    (()=>{const R_=C.sup.flatMap(s=>s.rec),dd=x=>x.recd-x.pod,lt=R_.length?R_.reduce((a,x)=>a+dd(x),0)/R_.length:NaN,l3=R_.filter(x=>x.i>=9),lt3=l3.length?l3.reduce((a,x)=>a+dd(x),0)/l3.length:NaN;
+      return kpiCard('Average lead time',isFinite(lt)?Math.round(lt)+' days':'—',isFinite(lt3)?`${(lt/7).toFixed(1)} weeks · <span class="trend ${lt3<=lt?'up':'dn'}">${lt3<=lt?'▼':'▲'} ${Math.round(lt3)} days last 3 mo</span>`:'');})();
+  {const ld=C.pos.filter(p=>p.st==='bad').length,mn=C.mrp.filter(m=>m.status==='now'||m.status==='late').length,mp=C.mrp.filter(m=>m.status==='plan').length,AG=agreements(),ab=AG.filter(g=>g.st==='bad').length,aw=AG.filter(g=>g.st==='warn').length;
+   const at=(k,v,d,go,f,hot)=>`<button type="button" class="kpi actt${hot?' hot':''}" data-ago="${go}" data-af2="${f}"><span class="k">${k}</span><span class="v">${v}</span><span class="d">${d}</span><span class="go" aria-hidden="true">→</span></button>`;
+   $('purActs').innerHTML=
+     at('Open purchase orders',String(C.pos.length),kusd(openV)+' open value','po','All',false)+
+     at('POs to expedite',String(late.length),late.length?(ld?pill('bad',ld+' line-down risk'+(ld>1?'s':'')):'late, stock still OK'):'none late','po','Late',ld>0)+
+     at('Parts to order now',String(mn),mn?'place the order now':'nothing to order','mrp','Order now',mn>0)+
+     at('Orders to plan',String(mp),'order within the next weeks','mrp','Plan',false)+
+     at('Agreements to act on',String(ab+aw),ab?pill('bad',ab+' urgent'):(aw?'follow up':'all OK'),'agr','Needs action',ab>0);}
   const acts=[];
   late.filter(p=>p.st==='bad').forEach(p=>acts.push({sev:0,t:`Expedite PO ${p.po} · ${p.desc}`,d:`${p.supName} · ${p.late} days late · stock covers ${p.covDays} days`,v:nf.format(p.openQ),u:'open qty'}));
   now.forEach(m=>acts.push({sev:1,t:`Order ${m.name} (${m.id})`,d:`${m.supName} · lead time ${m.lt} wks · ${m.status==='late'?'needed '+dfmt(m.need)+', ask for a shorter lead time':'order by '+dfmt(m.orderBy)}`,v:nf.format(m.qty),u:'suggested qty'}));
@@ -1597,9 +1616,9 @@ function renderPurch(){
   agreements().filter(g=>g.st==='warn').forEach(g=>acts.push({sev:3,t:`Stocking agreement: ${g.name} (${g.id})`,d:`${g.sup} · ${g.iss[0][1]}`,v:g.ceDays<=90?g.ceDays+' d':n0(g.actual),u:g.ceDays<=90?'contract ends':'actual stock'}));
   late.filter(p=>p.st!=='bad').forEach(p=>acts.push({sev:2,t:`Follow up PO ${p.po} · ${p.desc}`,d:`${p.supName} · ${p.late} days late`,v:nf.format(p.openQ),u:'open qty'}));
   C.pos.filter(p=>!p.conf&&!p.late).forEach(p=>acts.push({sev:3,t:`Get confirmation for PO ${p.po}`,d:`${p.supName} · due ${dfmt(p.due)}`,v:nf.format(p.openQ),u:'open qty'}));
-  $('todoH').textContent=`Today's actions (${acts.length})`;$('purActions').innerHTML=acts.map(a=>`<div class="act"><span class="tag" style="background:${a.sev===0?'var(--bad)':a.sev===1?'var(--red)':'var(--warn)'}"></span><div><b>${esc(a.t)}</b><div class="mut">${esc(a.d)}</div></div><div style="text-align:right"><b style="font:500 20px var(--f-display)">${a.v}</b><div class="mut" style="font:500 11px var(--f-mono)">${a.u}</div></div></div>`).join('')||'<p class="empty">Nothing urgent today.</p>';
+
   const cnt=f=>C.mrp.filter(f).length,red=v=>v>0?' style="color:var(--bad)"':'';
-  $('purStatus').innerHTML=`<div><b${red(cnt(m=>m.status==='now'||m.status==='late'))}>${cnt(m=>m.status==='now'||m.status==='late')}</b><span>Parts to order now</span></div><div><b>${cnt(m=>m.status==='plan')}</b><span>Orders to plan</span></div><div><b>${cnt(m=>m.status==='ok')}</b><span>Parts covered</span></div><div><b${red(C.pos.filter(p=>p.st==='bad').length)}>${C.pos.filter(p=>p.st==='bad').length}</b><span>Line-down risks</span></div><div><b>${C.pos.filter(p=>p.late>0).length}</b><span>Late POs</span></div><div><b>${C.pos.filter(p=>p.dueSoon).length}</b><span>POs due in 7 days</span></div>`;
+
   const mx=Math.max(...C.coms.map(c=>c.spend));
   $('spendBars').innerHTML=C.coms.map(c=>`<div class="r"><span>${esc(c.com)}</span><span class="t"><i style="width:${(c.spend/mx*100).toFixed(1)}%"></i></span><span class="v">${kusd(c.spend)}<small>${pct(c.spend/C.tot.spend,0)}</small></span></div>`).join('');
   $('ppvBody').innerHTML=C.coms.map(c=>`<tr><td class="l">${esc(c.com)}</td>${td(kusd(c.spend))}${td((c.ppv>0?'+':'')+kusd(c.ppv))}<td class="num">${Math.abs(c.ppvp)>.03?pill(c.ppvp>0?'bad':'ok',spct(c.ppvp)):spct(c.ppvp)}</td><td class="l" style="white-space:normal;color:var(--muted)">${esc(c.note)}</td></tr>`).join('')+
@@ -1860,6 +1879,9 @@ const CS={open:0,from:false};
 document.addEventListener('click',e=>{const h=e.target.closest('.hcard');if(h){const t=h.dataset.go;showTab(t==='dash'?LASTP.dp:t==='pur'?LASTP.pr:t);window.scrollTo(0,0);}});
 
 let PSRCNAME=null;
+$('purActs').addEventListener('click',e=>{const b=e.target.closest('.actt');if(!b)return;const go=b.dataset.ago,f=b.dataset.af2;
+  if(go==='po'){PUI.poF=f;PUI.poSup='All';renderPo();}else if(go==='mrp'){PUI.mrpF=f;renderMrp();}else if(go==='agr'){PUI.agF=f;renderAgr();}
+  showTab(go);window.scrollTo(0,0);});
 function dataHead(){const pr=CURMOD==='pr';$('impH').textContent=pr?'Data · Procurement':'Data · Demand Planning';
   $('impNote').textContent=pr?'Procurement reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Demand Planning is not affected.':'Demand Planning reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Procurement is not affected.';
   $('sampleLink').setAttribute('href',pr?'procurement-sample-data.xlsx':'demand-planning-sample-data.xlsx');$('srcName').textContent=pr?(PSRCNAME||'Sample data'):SRC;renderDataSummary();}
