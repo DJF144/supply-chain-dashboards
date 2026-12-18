@@ -501,6 +501,18 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
 .pbarc{width:24%;min-width:120px}
 .pbt{display:block;height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
 .pbt i{display:block;height:100%;background:var(--blue);border-radius:5px}
+.tsh,.tsr{display:grid;grid-template-columns:minmax(110px,1.3fr) 2fr 64px 52px;gap:10px;align-items:center}
+.tsh{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 6px 6px;border-bottom:1px solid var(--line)}
+.tsh span:nth-child(2){grid-column:2/4}.tsh span:last-child{text-align:right}
+.tsl{display:grid;gap:2px;margin-top:4px}
+.tsr{background:none;border:0;border-radius:6px;padding:7px 6px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.tsr:hover{background:var(--soft)}
+.tsn{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsb{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.tsb i{display:block;height:100%;background:var(--navy);border-radius:4px}
+.tsr.bad .tsb i{background:var(--red)}
+.tss,.tso{font:12.5px var(--f-mono);text-align:right}.tsr.bad .tso{color:var(--red);font-weight:700}
+.tsk{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+.tsk i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}.tsk .ok{background:var(--navy)}.tsk .bd{background:var(--red)}
 
 </style></head><body>
 <header class="band">
@@ -584,8 +596,9 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
         <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>On-time delivery</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
       </section>
       <section class="panel" aria-labelledby="smH">
-        <h2 id="smH">Spend by month</h2>
-        <p class="note">Last 12 months · value of goods received</p>
+        <h2 id="smH">Top 10 suppliers by spend</h2>
+        <p class="note">Last 12 months · spend and on-time delivery · click a supplier to open it</p>
+        <div class="tsh"><span>Supplier</span><span>Spend</span><span>On-time</span></div>
         <div class="chart" id="spendChart"></div>
       </section>
     </div>
@@ -1697,7 +1710,8 @@ function renderSup(){supSortChips();const C=PC,rated=k=>C.sup.filter(s=>s.rating
   $('supChart').innerHTML=C.sup.slice().sort((a,b)=>b.spend-a.spend).map(s=>`<div class="r"><span>${esc(s.name)}</span><span class="t"><i class="${s.otd>=PSET.otdT?'':s.otd>=PSET.otdT-.07?'mid':'lo'}" style="width:${w(s.otd).toFixed(1)}%"></i><b style="left:${w(PSET.otdT).toFixed(1)}%"></b></span><span class="v">${pct(s.otd)}</span></div>`).join('');
 }
 function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();const C=PC,labels=C.ms.map(mLabel),lo=Math.min(.75,...C.otdM.filter(v=>v!=null))-.05;
-  if(PAGE==='pur'){const sm_=labels.map(()=>0);C.sup.flatMap(s=>s.rec).forEach(x=>{if(x.i>=0&&x.i<sm_.length)sm_[x.i]+=x.qty*x.price;});colChart($('spendChart'),{labels,series:[{values:sm_,color:'var(--navy)'}],fmt:v=>kusd(v),tipFmt:i=>`${labels[i]}<br>Spend <b>${kusd(sm_[i])}</b>`});}
+  if(PAGE==='pur'){const t_=PSET.otdT,top_=C.sup.slice().sort((a,b)=>b.spend-a.spend).slice(0,10),mx_=top_.length?top_[0].spend:1;
+    $('spendChart').innerHTML=`<div class="tsl">${top_.map(s=>{const bad=isFinite(s.otd)&&s.otd<t_;return `<button class="tsr${bad?' bad':''}" data-tsup="${s.id}" title="Open ${esc(s.name)}"><span class="tsn">${esc(s.name)}</span><span class="tsb"><i style="width:${(s.spend/mx_*100).toFixed(1)}%"></i></span><span class="tss">${kusd(s.spend)}</span><span class="tso">${isFinite(s.otd)?pct(s.otd,0):'–'}</span></button>`;}).join('')}</div><div class="tsk"><span><i class="ok"></i>On-time at or above target (${pct(t_,0)})</span><span><i class="bd"></i>Below target</span></div>`;}
   if(PAGE==='pur')lineChart($('otdChart'),{labels,series:[{values:C.otdM,color:'var(--blue)',area:true,end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.floor(lo*20)/20,yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time <b>${pct(C.otdM[i])}</b> · target ${pct(PSET.otdT,0)}`});
   if(PAGE==='sup'){const ss=C.sup.slice().sort((a,b)=>b.spend-a.spend);
     const S=C.sup.find(s=>s.id===PUI.sup),roll=S.monthly.map((_,i)=>{const l=S.rec.filter(x=>x.i<=i&&x.i>i-3);return i<2||!l.length?null:l.filter(x=>x.delay<=0).length/l.length;}),mn=Math.min(.7,...roll.filter(v=>v!=null))-.05;
@@ -1904,6 +1918,7 @@ let PSRCNAME=null;
   if(go==='po'){PUI.poF=f;PUI.poSup='All';renderPo();}else if(go==='mrp'){PUI.mrpF=f;renderMrp();}else if(go==='agr'){PUI.agF=f;renderAgr();}else if(go==='sup'){PUI.supSort='lt';renderSup();}
   showTab(go);window.scrollTo(0,0);}));
 function supSortChips(){chips($('supSortF'),['Spend','Lead time'],PUI.supSort==='lt'?'Lead time':'Spend','ss',v=>'Sort by '+v.toLowerCase());}
+$('spendChart').addEventListener('click',e=>{const b=e.target.closest('[data-tsup]');if(!b)return;PUI.sup=b.dataset.tsup;PUI.supSort='spend';renderSup();showTab('sup');window.scrollTo(0,0);drawPurch();});
 $('supSortF').addEventListener('click',e=>{const b=e.target.closest('[data-ss]');if(!b)return;PUI.supSort=b.dataset.ss==='Lead time'?'lt':'spend';renderSup();drawPurch();});
 function dataHead(){const pr=CURMOD==='pr';$('impH').textContent=pr?'Data · Procurement':'Data · Demand Planning';
   $('impNote').textContent=pr?'Procurement reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Demand Planning is not affected.':'Demand Planning reads from its own Excel file. Download the sample file to see the structure, edit it in Excel, then import it. Procurement is not affected.';
