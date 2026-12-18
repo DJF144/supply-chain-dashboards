@@ -597,19 +597,20 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
   <div id="pg-pur" class="page" role="tabpanel" aria-labelledby="tab-pur" hidden>
     <div class="sechd"><h2>To do</h2><span class="sub">Click a tile to open the list</span></div>
     <section class="kpis k5" aria-label="Actions" id="purActs"></section>
-    <div class="sechd"><h2>Performance</h2><span class="sub">Supplier results for the selected period</span><span class="sp"></span><div class="bar" style="margin:0;gap:10px"><span class="lbl">Period</span><span class="lbl" style="letter-spacing:0;text-transform:none">From</span><select class="sel" id="ovF" aria-label="Performance from month"></select><span class="lbl" style="letter-spacing:0;text-transform:none">To</span><select class="sel" id="ovT" aria-label="Performance to month"></select></div></div>
+    <div class="sechd"><h2>Performance</h2><span class="sub">Supplier results for the selected period</span></div>
+    <div class="bar" style="margin:0 2px 12px;gap:10px"><span class="lbl">Period</span><span class="lbl" style="letter-spacing:0;text-transform:none">From</span><select class="sel" id="ovF" aria-label="Performance from month"></select><span class="lbl" style="letter-spacing:0;text-transform:none">To</span><select class="sel" id="ovT" aria-label="Performance to month"></select></div>
     <section class="kpis k5" aria-label="Performance" id="purKpis"></section>
-    <div class="grid2b">
+    <div class="bar" style="margin:18px 2px 10px"><span class="lbl">Supplier</span><select class="sel" id="otdSup" aria-label="Supplier"></select></div>
+    <div class="grid2b" style="margin-top:0">
     <section class="panel" aria-labelledby="otdH">
       <h2 id="otdH">Supplier on-time delivery</h2>
       <p class="note">Share of receipts delivered on or before the confirmed date, by month</p>
-      <div class="bar" style="margin:4px 0 6px"><span class="lbl">Supplier</span><select class="sel" id="otdSup" aria-label="Supplier"></select></div>
       <div class="chart" id="otdChart"></div>
       <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>On-time delivery</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
     </section>
     <section class="panel" aria-labelledby="ppmH">
       <h2 id="ppmH">Supplier quality</h2>
-      <p class="note">Rejected parts per million received (PPM), all suppliers, by month</p>
+      <p class="note">Rejected parts per million received (PPM), by month</p>
       <div class="chart" id="ppmChart"></div>
       <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>Quality (PPM)</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
     </section>
@@ -1732,7 +1733,7 @@ function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();con
     sel_.innerHTML='<option value="All">All suppliers</option>'+list_.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');sel_.value=PUI.otdSup||'All';
     const S_=list_.find(s=>s.id===sel_.value);if(S_)OTDV_=S_.monthly.map(v=>isFinite(v)?v:null);}
   const oF_=Math.max(0,Math.min(PUI.of??0,labels.length-1)),oT_=Math.max(oF_,Math.min(PUI.ot??labels.length-1,labels.length-1)),OL_=labels.slice(oF_,oT_+1);OTDV_=OTDV_.slice(oF_,oT_+1);
-  if(PAGE==='pur'){const all_=C.sup.flatMap(s=>s.rec),Q_=OL_.map((_,k)=>{const l=all_.filter(x=>x.i===oF_+k),q=l.reduce((a,x)=>a+x.qty,0);return q?l.reduce((a,x)=>a+x.rej,0)/q*1e6:null;});
+  if(PAGE==='pur'){const sq_=C.sup.find(s=>s.id===PUI.otdSup),all_=sq_?sq_.rec:C.sup.flatMap(s=>s.rec),Q_=OL_.map((_,k)=>{const l=all_.filter(x=>x.i===oF_+k),q=l.reduce((a,x)=>a+x.qty,0);return q?l.reduce((a,x)=>a+x.rej,0)/q*1e6:null;});
     lineChart($('ppmChart'),{labels:OL_,series:[{values:Q_,color:'var(--blue)',area:true,end:true},{values:OL_.map(()=>PSET.ppmT),color:'var(--red)',dash:true}],yMin:0,yMax:niceMax(Math.max(PSET.ppmT,...Q_.filter(v=>v!=null))*1.1),fmt:v=>nf.format(Math.round(v)),tipFmt:i=>`${OL_[i]}<br>Quality <b>${Q_[i]==null?'no deliveries':nf.format(Math.round(Q_[i]))+' PPM'}</b> · target ${nf.format(PSET.ppmT)}`});}
   if(PAGE==='pur')lineChart($('otdChart'),{labels:OL_,series:[{values:OTDV_,color:'var(--blue)',area:true,end:true},{values:OL_.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.max(0,Math.floor((Math.min(.75,...OTDV_.filter(v=>v!=null))-.05)*10)/10),yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${OL_[i]}<br>On-time <b>${pct(OTDV_[i])}</b> · target ${pct(PSET.otdT,0)}`});
   if(PAGE==='sup'){const ss=C.sup.slice().sort((a,b)=>b.spend-a.spend);
