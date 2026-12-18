@@ -1585,7 +1585,7 @@ function renderPurch(){
   const late=C.pos.filter(p=>p.late>0),openV=C.pos.reduce((a,p)=>a+p.value,0),now=C.mrp.filter(m=>m.status==='now'||m.status==='late');
   const tr=(a,b)=>isFinite(a)&&isFinite(b)?`<span class="trend ${a>=b?'up':'dn'}">${a>=b?'▲':'▼'} ${pct(a,0)} last 3 mo</span>`:'';
   $('purKpis').innerHTML=
-    kpiCard('Spend (12 months)',kusd(C.tot.spend),`top ${C.sup.length} suppliers · ${C.coms.length} commodity groups`)+
+    kpiCard('Spend (12 months)',kusd(C.tot.spend),'')+
     kpiCard('Supplier on-time delivery',pct(C.tot.otd),`${C.tot.otd>=PSET.otdT?pill('ok','On target'):pill('bad','Below target')} target ${pct(PSET.otdT,0)} · ${tr(C.tot.otd3,C.tot.otd)}`)+
     kpiCard('Quality',nf.format(Math.round(C.tot.ppm))+' PPM',`${C.tot.ppm<=PSET.ppmT?pill('ok','On target'):pill('bad','Above target')} target ${nf.format(PSET.ppmT)} PPM`)+
     kpiCard('Price variance (PPV)',(C.tot.ppv>0?'+':'')+kusd(C.tot.ppv),`${spct(C.tot.ppvp)} vs. standard price`)+
