@@ -341,14 +341,15 @@ g.kb{cursor:grab;outline:none}g.kb:active{cursor:grabbing}g.kb:focus-visible .kc
 .hs-b .hs-ico{background:var(--blue)}
 .hs-card b{font:700 20px var(--f-display)}
 .hs-txt{color:var(--muted);font-size:14.5px}
-.hs-go{position:absolute;right:24px;top:26px;font-size:22px;color:var(--muted);transition:transform .18s,color .18s}
-.hs-card:hover .hs-go{transform:translateX(4px);color:var(--blue)}
-@media (max-width:640px){.hs-cards{grid-template-columns:1fr}.hs-hero{padding:36px 8px 24px}}
+.hs-go{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:9px 16px 9px 18px;border-radius:999px;background:var(--blue);font:700 15px var(--f-body);color:#fff}
+.hs-arr{transition:transform .18s}
+.hs-card:hover .hs-arr{transform:translateX(5px)}
+@media (max-width:640px){.hs-cards{grid-template-columns:1fr}.hs-hero{padding:36px 0 22px}}
 .page.hs .hs-card{border:1px solid var(--line);grid-template-rows:none}
 .page.hs .hs-card:hover{border-color:transparent}
 .hs .hs-card .hs-ico{color:#fff}
-.hs .hs-card .hs-go{color:var(--muted)}
-.hs .hs-card:hover .hs-go{color:var(--blue)}
+.hs .hs-card .hs-go{color:#fff}
+.hs .hs-card:not(.hs-b) .hs-go{background:var(--navy)}
 
 /* ---- section dropdown in the header ---- */
 .hrow{justify-content:flex-start;flex-wrap:nowrap;gap:14px}
@@ -691,13 +692,13 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
         <span class="hs-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 19h18M5 15l4-5 4 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <b>Demand Planning</b>
         <span class="hs-txt">Forecast, accuracy and inventory</span>
-        <span class="hs-go" aria-hidden="true">→</span>
+        <span class="hs-go" aria-hidden="true">Open <svg class="hs-arr" viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </button>
       <button type="button" class="hcard hs-card hs-b" data-go="pur">
         <span class="hs-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
         <b>Procurement</b>
         <span class="hs-txt">Spend, orders and suppliers</span>
-        <span class="hs-go" aria-hidden="true">→</span>
+        <span class="hs-go" aria-hidden="true">Open <svg class="hs-arr" viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </button>
     </div>
   </div>
