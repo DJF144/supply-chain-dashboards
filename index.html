@@ -589,20 +589,13 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
     <section class="kpis k5" aria-label="Performance" id="purKpis"></section>
     <p class="rowlab">To do · click a tile to open the list</p>
     <section class="kpis k5" aria-label="Actions" id="purActs"></section>
-    <div class="grid2b">
-      <section class="panel" aria-labelledby="otdH">
-        <h2 id="otdH">Supplier on-time delivery</h2>
-        <p class="note">Share of receipts delivered on or before the confirmed date, by month</p>
-        <div class="chart" id="otdChart"></div>
-        <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>On-time delivery</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
-      </section>
-      <section class="panel" aria-labelledby="smH">
-        <h2 id="smH">Top 10 suppliers by spend</h2>
-        <p class="note">Last 12 months · spend and on-time delivery · click a supplier to open it</p>
-        <div class="tsh"><span>Supplier</span><span>Spend</span><span>On-time</span></div>
-        <div class="chart" id="spendChart"></div>
-      </section>
-    </div>
+    <section class="panel" aria-labelledby="otdH">
+      <h2 id="otdH">Supplier on-time delivery</h2>
+      <p class="note">Share of receipts delivered on or before the confirmed date, by month</p>
+      <div class="bar" style="margin:4px 0 6px"><span class="lbl">Supplier</span><select class="sel" id="otdSup" aria-label="Supplier"></select></div>
+      <div class="chart" id="otdChart"></div>
+      <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>On-time delivery</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
+    </section>
     <section class="panel" aria-labelledby="ppvH">
       <h2 id="ppvH">Spend and price variance by commodity group</h2>
       <p class="note">Last 12 months · direct material · PPV = price paid vs. standard price, positive = paid more</p>
@@ -1605,7 +1598,7 @@ function renderComBar(){const all=[...new Set(SUPP.map(s=>s.com))];[...PUI.coms]
   $('comNote').textContent=PUI.coms.size?`Showing ${PUI.coms.size} of ${all.length} commodity groups`:`Showing all ${all.length} commodity groups`;}
 function renderPurch(){
   if(pStale())PD=purchBase();renderComBar();PC=purchCalc();const C=PC;renderDataSummary();
-  if(!PD.hasBom){['purKpis','purActs','spendChart','ppvBody','mrpBody','reqBody','poBody','supBody','rcBody'].forEach(id=>$(id).innerHTML='');
+  if(!PD.hasBom){['purKpis','purActs','ppvBody','mrpBody','reqBody','poBody','supBody','rcBody'].forEach(id=>$(id).innerHTML='');
     $('purKpis').innerHTML='<p class="empty">The purchasing pages use the bill of materials for the sample products. Load the sample data to see them.</p>';return;}
   // overview
   const late=C.pos.filter(p=>p.late>0),openV=C.pos.reduce((a,p)=>a+p.value,0),now=C.mrp.filter(m=>m.status==='now'||m.status==='late');
@@ -1709,9 +1702,11 @@ function renderSup(){supPerUI();supSortChips();const C=supPer(PC),rated=k=>C.sup
   ($('supChart')||{}).innerHTML=C.sup.slice().sort((a,b)=>b.spend-a.spend).map(s=>`<div class="r"><span>${esc(s.name)}</span><span class="t"><i class="${s.otd>=PSET.otdT?'':s.otd>=PSET.otdT-.07?'mid':'lo'}" style="width:${w(s.otd).toFixed(1)}%"></i><b style="left:${w(PSET.otdT).toFixed(1)}%"></b></span><span class="v">${pct(s.otd)}</span></div>`).join('');
 }
 function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();const C=PC,labels=C.ms.map(mLabel),lo=Math.min(.75,...C.otdM.filter(v=>v!=null))-.05;
-  if(PAGE==='pur'){const t_=PSET.otdT,top_=C.sup.slice().sort((a,b)=>b.spend-a.spend).slice(0,10),mx_=top_.length?top_[0].spend:1;
-    $('spendChart').innerHTML=`<div class="tsl">${top_.map(s=>{const bad=isFinite(s.otd)&&s.otd<t_;return `<button class="tsr${bad?' bad':''}" data-tsup="${s.id}" title="Open ${esc(s.name)}"><span class="tsn">${esc(s.name)}</span><span class="tsb"><i style="width:${(s.spend/mx_*100).toFixed(1)}%"></i></span><span class="tss">${kusd(s.spend)}</span><span class="tso">${isFinite(s.otd)?pct(s.otd,0):'–'}</span></button>`;}).join('')}</div><div class="tsk"><span><i class="ok"></i>On-time at or above target (${pct(t_,0)})</span><span><i class="bd"></i>Below target</span></div>`;}
-  if(PAGE==='pur')lineChart($('otdChart'),{labels,series:[{values:C.otdM,color:'var(--blue)',area:true,end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.floor(lo*20)/20,yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time <b>${pct(C.otdM[i])}</b> · target ${pct(PSET.otdT,0)}`});
+  let OTDV_=C.otdM;
+  if(PAGE==='pur'){const sel_=$('otdSup'),list_=C.sup.slice().sort((a,b)=>a.name.localeCompare(b.name));if(PUI.otdSup&&PUI.otdSup!=='All'&&!list_.find(s=>s.id===PUI.otdSup))PUI.otdSup='All';
+    sel_.innerHTML='<option value="All">All suppliers</option>'+list_.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');sel_.value=PUI.otdSup||'All';
+    const S_=list_.find(s=>s.id===sel_.value);if(S_)OTDV_=S_.monthly.map(v=>isFinite(v)?v:null);}
+  if(PAGE==='pur')lineChart($('otdChart'),{labels,series:[{values:OTDV_,color:'var(--blue)',area:true,end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.max(0,Math.floor((Math.min(.75,...OTDV_.filter(v=>v!=null))-.05)*10)/10),yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time <b>${pct(OTDV_[i])}</b> · target ${pct(PSET.otdT,0)}`});
   if(PAGE==='sup'){const ss=C.sup.slice().sort((a,b)=>b.spend-a.spend);
     const S=C.sup.find(s=>s.id===PUI.sup),roll=S.monthly.map((_,i)=>{const l=S.rec.filter(x=>x.i<=i&&x.i>i-3);return i<2||!l.length?null:l.filter(x=>x.delay<=0).length/l.length;}),mn=Math.min(.7,...roll.filter(v=>v!=null))-.05;
     lineChart($('supTrend'),{labels,series:[{values:roll,color:'var(--blue)',end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.floor(mn*20)/20,yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time, last 3 months <b>${pct(roll[i])}</b>`});}
@@ -1948,7 +1943,7 @@ const NUM_=v=>isFinite(v)?v:-1e9,SUPSORTS=[
  ['rating','Rating (C first)',(a,b)=>b.rating.localeCompare(a.rating)||a.score-b.score]];
 function supCmp(a,b){const o=SUPSORTS.find(x=>x[0]===PUI.supSort)||SUPSORTS[0];return o[2](a,b);}
 function supSortChips(){const e=$('supSortF');if(!e.options.length)e.innerHTML=SUPSORTS.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');e.value=PUI.supSort||'spend';}
-$('spendChart').addEventListener('click',e=>{const b=e.target.closest('[data-tsup]');if(!b)return;PUI.sup=b.dataset.tsup;PUI.supSort='spend';renderSup();showTab('sup');window.scrollTo(0,0);drawPurch();});
+$('otdSup').addEventListener('change',e=>{PUI.otdSup=e.target.value;drawPurch();});
 $('supSortF').addEventListener('change',e=>{PUI.supSort=e.target.value;renderSup();drawPurch();});
 function supPer(C0){const n=C0.ms.length;let f=PUI.pf??0,t=PUI.pt??n-1;f=Math.max(0,Math.min(n-1,f));t=Math.max(0,Math.min(n-1,t));if(f>t)[f,t]=[t,f];PUI.pf=f;PUI.pt=t;
   const len=t-f+1,pf=f-len,hasPrev=pf>=0,ot=l=>l.length?l.filter(x=>x.delay<=0).length/l.length:NaN,ml=i=>mLabel(C0.ms[i]);
