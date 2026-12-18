@@ -514,6 +514,10 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
 .tsk{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
 .tsk i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}.tsk .ok{background:var(--navy)}.tsk .bd{background:var(--red)}
 .notr .trcol{display:none}
+.sdg{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.sdc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.sdc h3{margin:0 0 6px;font-size:14px}
+@media (max-width:800px){.sdg{grid-template-columns:1fr}}
 
 </style></head><body>
 <header class="band">
@@ -655,8 +659,7 @@ tr.csflash>td,.panel.csflash{animation:csfl 2.6s ease-out}
         <h2 id="supDH">Supplier detail</h2>
         <div class="bar"><span class="lbl">Supplier</span><select class="sel" id="supSel" aria-label="Supplier"></select></div>
         <div class="stats" id="supStats"></div>
-        <div class="chart" id="supTrend"></div>
-        <div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>On-time delivery, 3-month rolling</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div>
+        <div class="sdg"><div class="sdc"><h3>On-time delivery</h3><div class="chart" id="supTrend"></div><div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>3-month rolling</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div></div><div class="sdc"><h3>Cost · PPV</h3><div class="chart" id="supPpv"></div><div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>PPV % by month</span><span><i class="sw dash" style="border-color:var(--muted)"></i>Standard price</span></div></div><div class="sdc"><h3>Quality (PPM)</h3><div class="chart" id="supPpm"></div><div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>PPM by month</span><span><i class="sw dash" style="border-color:var(--red)"></i>Target</span></div></div><div class="sdc"><h3>Lead time</h3><div class="chart" id="supLt"></div><div class="legend"><span><i class="sw" style="border-color:var(--blue)"></i>Actual lead time by month</span></div></div></div>
       </section>
     </div>
     <section class="panel" aria-labelledby="rcH">
@@ -1709,7 +1712,18 @@ function drawPurch(){if(!PC||!PD.hasBom)return;if(PAGE==='str')drawKraljic();con
   if(PAGE==='pur')lineChart($('otdChart'),{labels,series:[{values:OTDV_,color:'var(--blue)',area:true,end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.max(0,Math.floor((Math.min(.75,...OTDV_.filter(v=>v!=null))-.05)*10)/10),yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time <b>${pct(OTDV_[i])}</b> · target ${pct(PSET.otdT,0)}`});
   if(PAGE==='sup'){const ss=C.sup.slice().sort((a,b)=>b.spend-a.spend);
     const S=C.sup.find(s=>s.id===PUI.sup),roll=S.monthly.map((_,i)=>{const l=S.rec.filter(x=>x.i<=i&&x.i>i-3);return i<2||!l.length?null:l.filter(x=>x.delay<=0).length/l.length;}),mn=Math.min(.7,...roll.filter(v=>v!=null))-.05;
-    lineChart($('supTrend'),{labels,series:[{values:roll,color:'var(--blue)',end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.floor(mn*20)/20,yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time, last 3 months <b>${pct(roll[i])}</b>`});}
+    lineChart($('supTrend'),{labels,series:[{values:roll,color:'var(--blue)',end:true},{values:labels.map(()=>PSET.otdT),color:'var(--red)',dash:true}],yMin:Math.floor(mn*20)/20,yMax:1,fmt:v=>pct(v,0),tipFmt:i=>`${labels[i]}<br>On-time, last 3 months <b>${pct(roll[i])}</b>`});
+    {const mo_=labels.map((_,i)=>S.rec.filter(x=>x.i===i)),sum_=(l,f)=>l.reduce((a,x)=>a+f(x),0);
+     const ppv_=mo_.map(l=>{const sd=sum_(l,x=>x.qty*x.std);return l.length&&sd?sum_(l,x=>x.qty*(x.price-x.std))/sd:null;});
+     const ppm_=mo_.map(l=>{const q=sum_(l,x=>x.qty);return l.length&&q?sum_(l,x=>x.rej)/q*1e6:null;});
+     const lt_=mo_.map(l=>l.length?sum_(l,x=>x.recd-x.pod)/l.length/7:null);
+     const nn=a=>a.filter(v=>v!=null);
+     const pm=niceMax(Math.max(.01,...nn(ppv_).map(Math.abs)));
+     lineChart($('supPpv'),{labels,series:[{values:labels.map(()=>0),color:'var(--muted)',dash:true},{values:ppv_,color:'var(--blue)',end:true}],yMin:-pm,yMax:pm,ticks:4,fmt:v=>spct(v),tipFmt:i=>`${labels[i]}<br>PPV <b>${ppv_[i]==null?'no deliveries':spct(ppv_[i])}</b>`});
+     const qm=niceMax(Math.max(PSET.ppmT,...nn(ppm_))*1.1);
+     lineChart($('supPpm'),{labels,series:[{values:labels.map(()=>PSET.ppmT),color:'var(--red)',dash:true},{values:ppm_,color:'var(--blue)',end:true}],yMin:0,yMax:qm,fmt:v=>nf.format(Math.round(v)),tipFmt:i=>`${labels[i]}<br>Quality <b>${ppm_[i]==null?'no deliveries':nf.format(Math.round(ppm_[i]))+' PPM'}</b> · target ${nf.format(PSET.ppmT)}`});
+     const lm=niceMax(Math.max(1,...nn(lt_))*1.15);
+     lineChart($('supLt'),{labels,series:[{values:lt_,color:'var(--blue)',end:true}],yMin:0,yMax:lm,fmt:v=>v.toFixed(0)+' wks',tipFmt:i=>`${labels[i]}<br>Lead time <b>${lt_[i]==null?'no deliveries':lt_[i].toFixed(1)+' wks'}</b>`});}}
 }
 $('mrpBody').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.wu)return;d.open?PUI.wu.add(d.dataset.wu):PUI.wu.delete(d.dataset.wu);},true);
 $('comChips').addEventListener('click',e=>{const b=e.target.closest('[data-com]');if(!b)return;const c=b.dataset.com;
